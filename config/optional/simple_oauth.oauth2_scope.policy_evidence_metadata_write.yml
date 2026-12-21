@@ -1,6 +1,8 @@
 langcode: en
 status: true
-dependencies: {  }
+dependencies:
+  module:
+    - policy_evidence_interface
 id: policy_evidence_metadata_write
 name: 'policy_evidence:metadata:write'
 description: 'Update Dublin Core metadata fields on evidence records the account may edit'

@@ -76,6 +76,16 @@ final class ModuleInstallTest extends PolicyEvidenceKernelTestBase {
       'module' => 'policy_evidence_interface',
     ]);
 
+    $scopeStorage = $this->container->get('entity_type.manager')->getStorage('oauth2_scope');
+    foreach ([
+      'policy_evidence_read',
+      'policy_evidence_pdf_read',
+      'policy_evidence_metadata_read',
+      'policy_evidence_metadata_write',
+    ] as $scopeId) {
+      $this->assertNotNull($scopeStorage->load($scopeId), "Expected OAuth2 scope {$scopeId} to be installed.");
+    }
+
     $toolStorage = $this->container->get('entity_type.manager')->getStorage('mcp_tool_config');
     $readPdf = $toolStorage->load('read_node_pdf');
     $getDc = $toolStorage->load('get_dublin_core_metadata');

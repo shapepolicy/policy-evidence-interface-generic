@@ -1,6 +1,8 @@
 langcode: en
 status: true
-dependencies: {  }
+dependencies:
+  module:
+    - policy_evidence_interface
 id: policy_evidence_pdf_read
 name: 'policy_evidence:pdf:read'
 description: 'Extract readable pages from policy evidence PDF attachments'

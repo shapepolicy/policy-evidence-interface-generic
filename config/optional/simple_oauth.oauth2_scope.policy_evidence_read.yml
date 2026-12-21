@@ -1,6 +1,8 @@
 langcode: en
 status: true
-dependencies: {  }
+dependencies:
+  module:
+    - policy_evidence_interface
 id: policy_evidence_read
 name: 'policy_evidence:read'
 description: 'Search policy evidence records the account may view'

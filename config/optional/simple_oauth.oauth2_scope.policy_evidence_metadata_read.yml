@@ -1,6 +1,8 @@
 langcode: en
 status: true
-dependencies: {  }
+dependencies:
+  module:
+    - policy_evidence_interface
 id: policy_evidence_metadata_read
 name: 'policy_evidence:metadata:read'
 description: 'Read normalized Dublin Core metadata and citations for evidence records'
