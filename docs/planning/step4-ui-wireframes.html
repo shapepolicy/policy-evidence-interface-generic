@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Step 4 UI Wireframes — Policy Evidence Interface (Drupal 11)</title>
+  <style>
+    :root {
+      --bg: #f3f4f9;
+      --surface: #ffffff;
+      --surface-alt: #f8f9fc;
+      --border: #d4d8e2;
+      --border-strong: #9ca3b4;
+      --text: #1f2430;
+      --muted: #5a6275;
+      --drupal-blue: #003cc5;
+      --drupal-blue-hover: #002e9a;
+      --drupal-blue-soft: #eaf0ff;
+      --green: #18794e;
+      --green-bg: #e7f6ee;
+      --amber: #9a5b00;
+      --amber-bg: #fff6e0;
+      --red: #b42318;
+      --red-bg: #fef0ef;
+      --purple: #5b21b6;
+      --purple-bg: #f3ecff;
+      --radius: 6px;
+      --shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    /* Top Drupal-style wireframe header */
+    .topbar {
+      background: #161b26;
+      color: #f8fafc;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .topbar .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .topbar .badge-wireframe {
+      background: #334155;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .topbar .meta {
+      color: #94a3b8;
+      font-size: 12px;
+    }
+
+    /* Main navigation tabs */
+    .nav-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .nav-tab {
+      border: none;
+      background: transparent;
+      padding: 14px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-tab:hover { color: var(--drupal-blue); background: var(--surface-alt); }
+    .nav-tab.active {
+      color: var(--drupal-blue);
+      border-bottom-color: var(--drupal-blue);
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--drupal-blue-soft);
+      color: var(--drupal-blue);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1240px;
+      margin: 24px auto;
+      padding: 0 24px 48px;
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* Page header inside Claro canvas */
+    .page-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .page-head h1 { margin: 0 0 4px; font-size: 22px; }
+    .route-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    /* Autonomy bar */
+    .mode-switcher {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 3px;
+      gap: 3px;
+      box-shadow: var(--shadow);
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: var(--drupal-blue);
+      color: #fff;
+    }
+
+    /* Cards & Layout */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 16px; }
+    .card h3 { margin: 0 0 8px; font-size: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-split { display: grid; grid-template-columns: 1.05fr 1.25fr; gap: 18px; align-items: start; }
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .grid-split { grid-template-columns: 1fr; }
+    }
+
+    /* Banners & Badges */
+    .banner {
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      border-left: 4px solid;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    .banner-info { background: var(--drupal-blue-soft); border-color: var(--drupal-blue); }
+    .banner-warn { background: var(--amber-bg); border-color: var(--amber); color: #5c3700; }
+    .banner-ok { background: var(--green-bg); border-color: var(--green); color: #114c32; }
+    .banner-danger { background: var(--red-bg); border-color: var(--red); color: #7a1912; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill-blue { background: var(--drupal-blue-soft); color: var(--drupal-blue); }
+    .pill-green { background: var(--green-bg); color: var(--green); }
+    .pill-amber { background: var(--amber-bg); color: var(--amber); }
+    .pill-red { background: var(--red-bg); color: var(--red); }
+    .pill-purple { background: var(--purple-bg); color: var(--purple); }
+    .pill-gray { background: #e8ebf2; color: #3d4558; }
+
+    /* Form elements */
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+    .input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+    }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      background: var(--surface-alt);
+      border-radius: var(--radius);
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .dropzone strong { color: var(--drupal-blue); }
+
+    /* Sub-tabs */
+    .subtabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .subtab {
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      padding: 8px 14px;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 5px 5px 0 0;
+    }
+    .subtab.active {
+      background: var(--surface);
+      color: var(--drupal-blue);
+      border-color: var(--border);
+      margin-bottom: -1px;
+    }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      padding: 9px 16px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn-primary { background: var(--drupal-blue); color: #fff; }
+    .btn-primary:hover { background: var(--drupal-blue-hover); }
+    .btn-secondary { background: #fff; border-color: var(--border-strong); color: var(--text); }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-amber { background: #b45309; color: #fff; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .step-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      position: relative;
+    }
+    .step-box.done { border-color: #86efac; background: #f4fbf7; }
+    .step-box.current { border-color: var(--drupal-blue); background: var(--drupal-blue-soft); }
+    .step-box .kicker { font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+    .step-box .title { font-weight: 700; margin-top: 2px; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--surface-alt); font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+
+    /* Toggle switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 21px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background: #cbd5e1; transition: .2s; border-radius: 999px;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 15px; width: 15px;
+      left: 3px; bottom: 3px; background: white; transition: .2s; border-radius: 50%;
+    }
+    input:checked + .slider { background: var(--green); }
+    input:checked + .slider:before { transform: translateX(17px); }
+
+    /* PDF preview mock */
+    .pdf-mock {
+      background: #eef0f5;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .pdf-page {
+      background: #fff;
+      border: 1px solid #d1d5db;
+      padding: 18px 20px;
+      font-family: Georgia, serif;
+      font-size: 13px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      min-height: 270px;
+    }
+    .quote-box {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border-left: 2px solid var(--purple);
+      padding: 4px 8px;
+      margin-top: 4px;
+    }
+    .qa-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .qa-item:last-child { border-bottom: none; }
+
+    /* Print friendly */
+    @media print {
+      .nav-bar, .mode-switcher { display: none !important; }
+      .screen { display: block !important; page-break-after: always; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span>Policy Evidence Interface</span>
+    <span class="badge-wireframe">Step 4 UI Wireframes</span>
+  </div>
+  <div class="meta">Drupal 11 Claro Admin Prototype &middot; Human + Optional AI Autonomy Model &middot; Planning Only</div>
+</div>
+
+<nav class="nav-bar" aria-label="Wireframe screens">
+  <button class="nav-tab active" onclick="showScreen('s1', this)">
+    <span class="step-num">1</span> Adding a Source
+  </button>
+  <button class="nav-tab" onclick="showScreen('s2', this)">
+    <span class="step-num">2</span> Processing into a Draft
+  </button>
+  <button class="nav-tab" onclick="showScreen('s3', this)">
+    <span class="step-num">3</span> Reviewing &amp; Publishing
+  </button>
+  <button class="nav-tab" onclick="showScreen('s4', this)">
+    <span class="step-num">&#9881;</span> Module Settings &amp; Autonomy Dial
+  </button>
+</nav>
+
+<main class="container">
+
+  <!-- ==================== SCREEN 1: ADDING A SOURCE ==================== -->
+  <section id="s1" class="screen active">
+    <div class="page-head">
+      <div>
+        <h1>Step 1: Add a Policy Evidence Source</h1>
+        <span class="route-pill">/evidence/add</span>
+        <span class="pill pill-blue" style="margin-left:8px;">Inspired by APO low-friction intake</span>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:600;">PREVIEW STEP 1 AUTONOMY MODE:</div>
+        <div class="mode-switcher" id="s1-modes">
+          <button class="mode-btn" onclick="setS1Mode('manual', this)">Manual</button>
+          <button class="mode-btn active" onclick="setS1Mode('assisted', this)">Assisted</button>
+          <button class="mode-btn" onclick="setS1Mode('automated', this)">Automated</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="s1-mode-banner" class="banner banner-info">
+      <strong>Assisted Mode (Co-pilot):</strong> Contributor pastes a URL/DOI or drops a PDF. Drupal immediately runs a duplicate check and previews embedded metadata before queuing Step 2.
+    </div>
+
+    <div class="card">
+      <div class="subtabs">
+        <button class="subtab active" onclick="showS1Tab('single', this)">Single Link or PDF (Contributors)</button>
+        <button class="subtab" onclick="showS1Tab('feed', this)">Collection / Repository Feed (Admins)</button>
+        <button class="subtab" id="s1-ai-tab-btn" onclick="showS1Tab('ai-discover', this)">AI Page / Reading-List Intake</button>
+      </div>
+
+      <!-- Sub-tab A: Single Resource -->
+      <div id="s1-single">
+        <div class="grid-2">
+          <div>
+            <div class="field">
+              <label>Upload PDF Document <span class="pill pill-gray">Optional if URL given</span></label>
+              <div class="dropzone">
+                <div style="font-size:22px;margin-bottom:4px;">&#128196;</div>
+                <div><strong>Drag &amp; drop a PDF here</strong> or click to browse</div>
+                <div class="hint">Max 25 MB &middot; SHA-256 deduplication runs automatically</div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Source URL, DOI, or Handle</label>
+              <input class="input" value="https://hdl.handle.net/1885/280468" />
+              <div class="hint">Accepts direct PDF URLs, landing pages, DOIs (10.xxxx/...), or Handles.</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="field">
+              <label>Title <span class="pill pill-gray">Optional — auto-extracted in Step 2</span></label>
+              <input class="input" placeholder="Leave blank to extract automatically from PDF/URL" />
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>Collection</label>
+                <select>
+                  <option>ANU Global Tech Policy Atlas</option>
+                  <option>Shape Policy General Catalogue</option>
+                  <option>Partner Submission</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Resource Type (optional)</label>
+                <select>
+                  <option>Auto-detect</option>
+                  <option>Policy document</option>
+                  <option>Research report</option>
+                  <option>Legislation / Regulation</option>
+                  <option>Discussion paper</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label>Submitter Note / Licence Hint (optional)</label>
+              <textarea rows="2" placeholder="e.g. Published by Dept. of Home Affairs under CC-BY-4.0..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div id="s1-preflight" class="banner banner-ok">
+          <strong>Live Pre-flight Check (Assisted):</strong> No duplicate found for <code>hdl:1885/280468</code> &middot; Detected PDF attachment (14 pages, 482 KB) &middot; Ready to queue for Step 2 Draft Processing.
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary">Submit &amp; Queue for Draft Processing &rarr;</button>
+          <button class="btn btn-secondary">Save Bare Draft (Skip Automation)</button>
+        </div>
+      </div>
+
+      <!-- Sub-tab B: Collection / Feed -->
+      <div id="s1-feed" style="display:none;">
+        <div class="banner banner-info">
+          <strong>Collection / Feed Connectors:</strong> Harvest entire collections into Drupal's Step 2 Queue without scraping. Every harvested record still enters as an unpublished Draft for Step 3 review.
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Connector</th>
+              <th>Source Type</th>
+              <th>Endpoint / Set</th>
+              <th>Schedule</th>
+              <th>Last Sync</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>ANU Tech Policy Atlas</strong></td>
+              <td><span class="pill pill-blue">OAI-PMH (xoai)</span></td>
+              <td><code>col_1885_275548</code> (1,367 items)</td>
+              <td>Weekly (Sun 02:00)</td>
+              <td>Ready &middot; 0 errors</td>
+              <td><button class="btn btn-secondary btn-sm">Run Test (25)</button> <button class="btn btn-primary btn-sm">Sync Now</button></td>
+            </tr>
+            <tr>
+              <td><strong>ANU Atlas Full Mirror</strong></td>
+              <td><span class="pill pill-purple">DSpace 7 REST</span></td>
+              <td><code>scope=19efa5f3-...</code> (2,126 items)</td>
+              <td>Manual</td>
+              <td>Not run yet</td>
+              <td><button class="btn btn-secondary btn-sm">Run Test (25)</button></td>
+            </tr>
+            <tr>
+              <td><strong>Partner Bulk Drop</strong></td>
+              <td><span class="pill pill-gray">CSV + PDF ZIP</span></td>
+              <td>Upload manifest + PDF folder</td>
+              <td>On demand</td>
+              <td>&mdash;</td>
+              <td><button class="btn btn-secondary btn-sm">Upload Bundle</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Sub-tab C: AI Intake -->
+      <div id="s1-ai-discover" style="display:none;">
+        <div class="banner banner-info">
+          <strong>AI Intake Assist:</strong> Paste a government press release, web page, or email reading list. AI finds the policy PDF links and asks you to tick which items to ingest.
+        </div>
+        <div class="field">
+          <label>Paste Landing Page URL or Raw Text</label>
+          <textarea rows="3">https://www.homeaffairs.gov.au/reports-and-publications/submissions-and-discussion-papers/cyber-security-rules-2022</textarea>
+        </div>
+        <div class="card" style="background:var(--surface-alt);margin-bottom:14px;">
+          <h3>Detected Candidate Documents (2 found — tick to queue)</h3>
+          <label style="display:flex;gap:8px;align-items:center;margin:8px 0;font-weight:normal;">
+            <input type="checkbox" checked /> <strong>Exposure Draft — Critical Infrastructure Risk Management Program Rules (2022)</strong> <span class="pill pill-green">PDF &middot; 14 pages</span>
+          </label>
+          <label style="display:flex;gap:8px;align-items:center;margin:8px 0;font-weight:normal;">
+            <input type="checkbox" /> <span>Explanatory Statement — Consultation Factsheet</span> <span class="pill pill-amber">2 pages &middot; Summary only</span>
+          </label>
+        </div>
+        <button class="btn btn-primary">Queue Selected (1) into Step 2 &rarr;</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 2: PROCESSING INTO DRAFT ==================== -->
+  <section id="s2" class="screen">
+    <div class="page-head">
+      <div>
+        <h1>Step 2: Processing &amp; Draft Workspace</h1>
+        <span class="route-pill">/node/5/edit</span>
+        <span class="pill pill-amber" style="margin-left:8px;">Moderation State: Draft (Unpublished — Hidden from MCP)</span>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:600;">PREVIEW STEP 2 AUTONOMY MODE:</div>
+        <div class="mode-switcher">
+          <button class="mode-btn" onclick="setS2Mode('manual', this)">Manual</button>
+          <button class="mode-btn active" onclick="setS2Mode('assisted', this)">Assisted</button>
+          <button class="mode-btn" onclick="setS2Mode('automated', this)">Automated</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="s2-mode-banner" class="banner banner-info">
+      <strong>Assisted Mode (Co-pilot):</strong> Deterministic PDF extraction &amp; feed fields ran first. Click <em>"Draft Missing Fields with AI"</em> to populate suggestions with confidence scores &amp; evidence quotes before saving.
+    </div>
+
+    <!-- Pipeline progress stepper -->
+    <div class="stepper">
+      <div class="step-box done">
+        <div class="kicker">Stage 2.1 &middot; Done</div>
+        <div class="title">&#10003; Acquire &amp; Dedup</div>
+        <div class="hint">MD5 verified &middot; 482 KB PDF</div>
+      </div>
+      <div class="step-box done">
+        <div class="kicker">Stage 2.2 &middot; Done</div>
+        <div class="title">&#10003; PDF Text Extract</div>
+        <div class="hint">14 pages &middot; 96% extractable</div>
+      </div>
+      <div class="step-box current" id="s2-ai-stage">
+        <div class="kicker">Stage 2.3 &middot; Optional AI</div>
+        <div class="title">&#10024; AI Dublin Core Draft</div>
+        <div class="hint">Claude Sonnet via <code>drupal/ai</code> &middot; 1,840 tokens</div>
+      </div>
+      <div class="step-box">
+        <div class="kicker">Stage 2.4 &middot; Next</div>
+        <div class="title">Save &rarr; Needs Review</div>
+        <div class="hint">Never auto-publishes here</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+        <h2 style="margin:0;">Dublin Core (DCMI) Metadata Draft</h2>
+        <div class="btn-row" id="s2-ai-buttons">
+          <button class="btn btn-secondary btn-sm">&#10024; Draft Empty Fields with AI</button>
+          <button class="btn btn-secondary btn-sm">&#8635; Re-run All AI Suggestions</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="field">
+            <label>
+              <span>dc.title</span>
+              <span class="pill pill-blue">From OAI-PMH Feed</span>
+            </label>
+            <input class="input" value="Security of Critical Infrastructure (Critical Infrastructure Risk Management Program) Rules (2022)" />
+          </div>
+
+          <div class="field">
+            <label>
+              <span>dc.creator</span>
+              <span class="pill pill-purple s2-ai-pill">&#10024; AI Verified &middot; 98%</span>
+            </label>
+            <input class="input" value="Australian Parliament House; Department of Home Affairs" />
+            <div class="quote-box s2-ai-pill">Evidence (Page 1): "I, Clare O'Neil, Minister for Home Affairs, make this instrument under section 61..."</div>
+          </div>
+
+          <div class="field">
+            <label>
+              <span>dc.description (Neutral Summary)</span>
+              <span class="pill pill-purple s2-ai-pill">&#10024; AI Drafted &middot; 92%</span>
+            </label>
+            <textarea rows="3">Exposure draft legislative instrument establishing mandatory risk management program requirements for responsible entities of critical infrastructure assets in Australia under the Security of Critical Infrastructure Act 2018.</textarea>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label><span>dc.date</span> <span class="pill pill-blue">From Feed</span></label>
+              <input class="input" value="2022" />
+            </div>
+            <div class="field">
+              <label><span>dc.language</span> <span class="pill pill-blue">From Feed</span></label>
+              <input class="input" value="en" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="field">
+            <label>
+              <span>dc.subject (Controlled Vocabulary)</span>
+              <span class="pill pill-purple s2-ai-pill">&#10024; AI Matched &middot; 95%</span>
+            </label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;padding:8px;border:1px solid var(--border-strong);border-radius:4px;">
+              <span class="pill pill-blue">Cybersecurity &times;</span>
+              <span class="pill pill-blue">Critical Infrastructure &times;</span>
+              <span class="pill pill-blue">National Security &times;</span>
+            </div>
+            <div class="hint s2-ai-pill">AI also suggested 1 non-vocabulary term (not auto-created): <em>"Risk Management Program"</em> — <a href="#">Add to vocabulary?</a></div>
+          </div>
+
+          <div class="field">
+            <label>
+              <span>dc.coverage (Jurisdiction)</span>
+              <span class="pill pill-purple s2-ai-pill">&#10024; AI Matched &middot; 99%</span>
+            </label>
+            <input class="input" value="Australia" />
+          </div>
+
+          <div class="field">
+            <label>
+              <span>dc.rights (Licence / Reuse Terms)</span>
+              <span class="pill pill-amber">&#9888; Blank — Needs Human Check</span>
+            </label>
+            <input class="input" placeholder="No explicit licence found in feed or PDF (never guessed by AI)" style="border-color:var(--amber);background:#fffdf5;" />
+            <div class="hint" style="color:var(--amber);">AI checked pages 1–3 &amp; colophon: no Creative Commons or explicit reuse clause found. Flagged for Step 3 Rights Gate.</div>
+          </div>
+
+          <div class="field">
+            <label><span>dc.provenance (Auto-logged)</span> <span class="pill pill-gray">System Audit</span></label>
+            <textarea rows="2" readonly style="background:var(--surface-alt);">Harvested from ANU Open Research (col_1885_275548, hdl:1885/280468) on 2026-12-22; metadata assisted via drupal/ai (Claude Sonnet, job #1084).</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn btn-primary">Save Draft &amp; Send to Review Queue &rarr;</button>
+        <button class="btn btn-secondary">Keep as Draft</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 3: REVIEWING & PUBLISHING ==================== -->
+  <section id="s3" class="screen">
+    <div class="page-head">
+      <div>
+        <h1>Step 3: Editorial Review &amp; Publishing Workspace</h1>
+        <span class="route-pill">/admin/content/evidence-review</span>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:600;">PREVIEW STEP 3 AUTONOMY MODE:</div>
+        <div class="mode-switcher">
+          <button class="mode-btn" onclick="setS3Mode('manual', this)">Manual</button>
+          <button class="mode-btn active" onclick="setS3Mode('assisted', this)">Assisted</button>
+          <button class="mode-btn" onclick="setS3Mode('automated', this)">Automated (Guardrailed)</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="s3-mode-banner" class="banner banner-info">
+      <strong>Assisted Mode (Recommended Default):</strong> AI runs the 5-point QA &amp; licence pre-check automatically and sorts the queue. A human editor always confirms Publish (individually or in batch).
+    </div>
+
+    <!-- Queue summary strip -->
+    <div class="card" style="padding:14px 18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div class="btn-row">
+          <span class="pill pill-blue" style="padding:5px 12px;font-size:12px;">Needs Review: 25</span>
+          <span class="pill pill-green" style="padding:5px 12px;font-size:12px;">AI Ready: 7</span>
+          <span class="pill pill-amber" style="padding:5px 12px;font-size:12px;">Rights Missing: 16</span>
+          <span class="pill pill-red" style="padding:5px 12px;font-size:12px;">PDF/Quality Flagged: 2</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary btn-sm">Batch Approve AI-Ready (7)</button>
+          <button class="btn btn-secondary btn-sm">Batch Publish Metadata-Only (16)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side-by-side reviewer -->
+    <div class="grid-split">
+      <!-- Left: Source PDF preview -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h2 style="margin:0;">Source Document Preview</h2>
+          <span class="pill pill-gray">1011c204_AusCyber_123.pdf &middot; Page 1 / 14</span>
+        </div>
+        <div class="pdf-mock">
+          <div class="pdf-page">
+            <div style="text-align:center;color:#64748b;font-size:11px;letter-spacing:0.1em;margin-bottom:12px;">EXPOSURE DRAFT &middot; LIN 22/018</div>
+            <div style="font-size:16px;font-weight:bold;margin-bottom:12px;">Security of Critical Infrastructure (Critical infrastructure risk management program) Rules (LIN 22/018) 2022</div>
+            <p>I, Clare O'Neil, Minister for Home Affairs, make this instrument under section 61 of the <em>Security of Critical Infrastructure Act 2018</em> (the Act).</p>
+            <p>Dated 2022 &middot; DRAFT ONLY — NOT FOR SIGNATURE</p>
+            <p style="color:#64748b;font-size:12px;">[Extracted cleanly via PdfReaderService &middot; 96% Unicode letter ratio &middot; No OCR required]</p>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+            <span class="hint">Canonical Handle: <a href="#">http://hdl.handle.net/1885/280468</a></span>
+            <div class="btn-row">
+              <button class="btn btn-secondary btn-sm">&larr; Prev</button>
+              <button class="btn btn-secondary btn-sm">Next Page &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: AI QA + Rights Gate + Approval Actions -->
+      <div>
+        <div class="card" id="s3-qa-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h2 style="margin:0;">&#10024; AI Pre-Review QA Scorecard</h2>
+            <span class="pill pill-amber">4 / 5 Passed &middot; Human Check Needed</span>
+          </div>
+          <div class="qa-item">
+            <div><strong>1. Metadata completeness</strong><div class="hint">Title, creator, publisher, date, 3 subjects &amp; summary present.</div></div>
+            <span class="pill pill-green">&#10003; Pass</span>
+          </div>
+          <div class="qa-item">
+            <div><strong>2. PDF content matches title</strong><div class="hint">Page 1 legislative title matches <code>dc.title</code> (99% match).</div></div>
+            <span class="pill pill-green">&#10003; Pass</span>
+          </div>
+          <div class="qa-item">
+            <div><strong>3. Collection scope &amp; language</strong><div class="hint">Public tech/cyber policy (Australia, English).</div></div>
+            <span class="pill pill-green">&#10003; Pass</span>
+          </div>
+          <div class="qa-item">
+            <div><strong>4. Duplicate check</strong><div class="hint">No existing record with matching Handle or PDF checksum.</div></div>
+            <span class="pill pill-green">&#10003; Pass</span>
+          </div>
+          <div class="qa-item">
+            <div><strong>5. Licence / Rights Gate (<code>dc.rights</code>)</strong><div class="hint">No explicit reuse licence found. Held from auto-publish by guardrail.</div></div>
+            <span class="pill pill-amber">&#9888; Review</span>
+          </div>
+        </div>
+
+        <div class="card" style="border-color:var(--amber);">
+          <h3>Rights &amp; Exposure Decision</h3>
+          <div class="field">
+            <label>Confirm or Set <code>dc.rights</code> Before Publishing</label>
+            <select>
+              <option>Leave blank (Publish Metadata-Only under production policy)</option>
+              <option>Commonwealth of Australia — CC-BY-4.0 (Allow Full + PDF)</option>
+              <option>Public Government Legislation — Open Access (Allow Full + PDF)</option>
+              <option>All Rights Reserved — Restricted (Block from MCP)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Reviewer Audit Note</label>
+            <input class="input" placeholder="Optional note stored in Drupal revision log" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-green">&#10003; Approve &amp; Publish (Full + PDF)</button>
+            <button class="btn btn-amber">Publish Metadata-Only</button>
+            <button class="btn btn-secondary">Return to Draft</button>
+            <button class="btn btn-danger">Reject / Archive</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 4: MODULE SETTINGS & AUTONOMY DIAL ==================== -->
+  <section id="s4" class="screen">
+    <div class="page-head">
+      <div>
+        <h1>Policy Evidence Interface — Settings &amp; Control Panel</h1>
+        <span class="route-pill">/admin/config/policy-evidence</span>
+      </div>
+      <div>
+        <button class="btn btn-danger" id="kill-switch-btn" onclick="toggleKillSwitch()">&#9888; Emergency Manual Override: OFF</button>
+      </div>
+    </div>
+
+    <div id="kill-switch-banner" class="banner banner-danger" style="display:none;">
+      <strong>MANUAL OVERRIDE ACTIVE:</strong> All automated harvesting, AI cataloguing, and auto-publishing are paused immediately. Humans can continue adding, editing, and publishing records manually.
+    </div>
+
+    <!-- 1. Self-Driving Car Autonomy Dial -->
+    <div class="card">
+      <h2>1. Workflow Automation Dial ("Self-Driving Car" Controls)</h2>
+      <p class="hint" style="margin-top:0;margin-bottom:14px;">Set each workflow step independently to <strong>Manual</strong>, <strong>Assisted (Co-pilot)</strong>, or <strong>Automated</strong>. Changes take effect immediately without code deployments.</p>
+      <div class="grid-3">
+        <div class="card" style="background:var(--surface-alt);margin:0;">
+          <h3>Step 1: Adding a Source</h3>
+          <select class="autonomy-select" id="dial-1">
+            <option value="manual">Manual (Web form only)</option>
+            <option value="assisted" selected>Assisted (Pre-flight URL/DOI &amp; dedup)</option>
+            <option value="automated">Automated (Scheduled OAI-PMH / REST feeds)</option>
+          </select>
+          <div class="hint">Max items per automated harvest run: <strong>50</strong></div>
+        </div>
+        <div class="card" style="background:var(--surface-alt);margin:0;">
+          <h3>Step 2: Processing into Draft</h3>
+          <select class="autonomy-select" id="dial-2">
+            <option value="manual">Manual (No AI extraction)</option>
+            <option value="assisted">Assisted (On-demand AI button)</option>
+            <option value="automated" selected>Automated (Queue PDF + AI Dublin Core Draft)</option>
+          </select>
+          <div class="hint">Always saves as unpublished <code>Needs Review</code> draft.</div>
+        </div>
+        <div class="card" style="background:var(--surface-alt);margin:0;">
+          <h3>Step 3: Reviewing &amp; Publishing</h3>
+          <select class="autonomy-select" id="dial-3">
+            <option value="manual">Manual (Human review only)</option>
+            <option value="assisted" selected>Assisted (AI QA Scorecard + Human Publish)</option>
+            <option value="automated">Automated (Policy-gated auto-publish)</option>
+          </select>
+          <div class="hint">Auto-publish only when ALL safety guardrails pass.</div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;gap:18px;flex-wrap:wrap;">
+        <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" checked /> <strong>Hard Guardrail:</strong> Never auto-publish when <code>dc.rights</code> is blank</label>
+        <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" checked /> Require AI confidence &ge; 0.85</label>
+        <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" checked /> Never auto-create taxonomy terms</label>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- 2. AI Integration -->
+      <div class="card">
+        <h2>2. AI Provider &amp; Cost Controls (<code>drupal/ai</code>)</h2>
+        <div class="field">
+          <label>AI Backend Integration</label>
+          <select>
+            <option selected>Drupal AI Module (drupal/ai — Provider-Agnostic)</option>
+            <option>External Orchestrator Webhook (n8n / Custom)</option>
+            <option>Disabled (Deterministic extraction only)</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Step 2 Extraction Model</label>
+            <select>
+              <option selected>Anthropic Claude Sonnet</option>
+              <option>Google Gemini 2.5 Flash</option>
+              <option>OpenAI GPT-4o mini</option>
+              <option>Local Ollama (Self-hosted)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Step 3 QA Review Model</label>
+            <select>
+              <option selected>Anthropic Claude Sonnet</option>
+              <option>Google Gemini 2.5 Pro</option>
+              <option>OpenAI GPT-4o</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Daily Budget Cap (USD)</label>
+            <input class="input" type="number" value="10" />
+            <div class="hint">Today's usage: $0.42 / $10.00 &middot; Pauses Step 2 queue if hit.</div>
+          </div>
+          <div class="field">
+            <label>Max Input Pages Sent to AI</label>
+            <input class="input" type="number" value="4" />
+            <div class="hint">Pages 1–3 + last page (colophon/licence).</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Rights & Licence Policy -->
+      <div class="card">
+        <h2>3. Rights, Licence &amp; Access Policy</h2>
+        <div class="field" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--amber-bg);border-radius:5px;">
+          <div>
+            <strong>Require explicit <code>dc.rights</code> for PDF extraction</strong>
+            <div class="hint" style="margin:0;">When ON, items with blank <code>dc.rights</code> are searchable &amp; citable (metadata-only) but <code>read_node_pdf</code> is blocked.</div>
+          </div>
+          <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+        </div>
+        <div class="field">
+          <label>Block Entire Record When <code>dc.rights</code> Matches</label>
+          <input class="input" value="all rights reserved, restricted, confidential" />
+        </div>
+        <div class="field">
+          <label>Block PDF Extraction Only When <code>dc.rights</code> Matches</label>
+          <input class="input" value="no-ai, cc-by-nd, non-commercial-nd" />
+        </div>
+        <div class="field">
+          <label>Disallowed Taxonomy Tag IDs</label>
+          <input class="input" value="14, 29" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. MCP Tool On/Off Matrix -->
+    <div class="card">
+      <h2>4. MCP Tool Exposure, OAuth Scopes &amp; Rate Limits</h2>
+      <p class="hint" style="margin-top:0;margin-bottom:12px;">Directly toggles <code>mcp_server_tool_bridge</code> tool configs and per-tool limits from one screen. Read-only tools are enabled by default; write tools stay off until explicitly turned on.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Enabled</th>
+            <th>MCP Tool</th>
+            <th>Access Type</th>
+            <th>Required OAuth Scopes</th>
+            <th>Calls / Min</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><label class="switch"><input type="checkbox" checked /><span class="slider"></span></label></td>
+            <td><strong>search_evidence</strong><div class="hint">Search published records + Dublin Core citations</div></td>
+            <td><span class="pill pill-green">Read</span></td>
+            <td><code>drupal:mcp:connect</code>, <code>policy_evidence:read</code></td>
+            <td><input class="input" style="width:76px;padding:5px 8px;" value="60" /></td>
+          </tr>
+          <tr>
+            <td><label class="switch"><input type="checkbox" checked /><span class="slider"></span></label></td>
+            <td><strong>get_dublin_core_metadata</strong><div class="hint">Full 15 DCMI terms, attachments &amp; citation</div></td>
+            <td><span class="pill pill-green">Read</span></td>
+            <td><code>drupal:mcp:connect</code>, <code>policy_evidence:metadata:read</code></td>
+            <td><input class="input" style="width:76px;padding:5px 8px;" value="60" /></td>
+          </tr>
+          <tr>
+            <td><label class="switch"><input type="checkbox" checked /><span class="slider"></span></label></td>
+            <td><strong>read_node_pdf</strong><div class="hint">Cached PDF page extraction with licence checks</div></td>
+            <td><span class="pill pill-green">Read</span></td>
+            <td><code>drupal:mcp:connect</code>, <code>policy_evidence:pdf:read</code></td>
+            <td><input class="input" style="width:76px;padding:5px 8px;" value="30" /></td>
+          </tr>
+          <tr>
+            <td><label class="switch"><input type="checkbox" /><span class="slider"></span></label></td>
+            <td><strong>write_dublin_core_metadata</strong><div class="hint">Updates Dublin Core fields (saves Draft revision only)</div></td>
+            <td><span class="pill pill-amber">Write (Draft)</span></td>
+            <td><code>drupal:mcp:connect</code>, <code>policy_evidence:metadata:write</code></td>
+            <td><input class="input" style="width:76px;padding:5px 8px;" value="10" /></td>
+          </tr>
+          <tr>
+            <td><label class="switch"><input type="checkbox" checked /><span class="slider"></span></label></td>
+            <td><strong>entity_list &amp; entity_metadata</strong><div class="hint">Generic Tool Belt read-only starter tools</div></td>
+            <td><span class="pill pill-green">Read (Tool Belt)</span></td>
+            <td><code>drupal:mcp:connect</code>, <code>drupal:content:read</code></td>
+            <td><input class="input" style="width:76px;padding:5px 8px;" value="60" /></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="btn-row" style="margin-top:16px;">
+        <button class="btn btn-primary">Save Configuration</button>
+        <button class="btn btn-secondary">View Activity &amp; AI Cost Log</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  function showScreen(id, btn) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function showS1Tab(tab, btn) {
+    ['single', 'feed', 'ai-discover'].forEach(t => {
+      document.getElementById('s1-' + t).style.display = (t === tab) ? 'block' : 'none';
+    });
+    btn.parentElement.querySelectorAll('.subtab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function setS1Mode(mode, btn) {
+    btn.parentElement.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const banner = document.getElementById('s1-mode-banner');
+    const preflight = document.getElementById('s1-preflight');
+    const aiTab = document.getElementById('s1-ai-tab-btn');
+    if (mode === 'manual') {
+      banner.className = 'banner banner-warn';
+      banner.innerHTML = '<strong>Manual Mode:</strong> Standard human submission form only. No automatic URL fetching, no AI intake tab, and scheduled feeds are paused.';
+      preflight.style.display = 'none';
+      aiTab.style.display = 'none';
+    } else if (mode === 'assisted') {
+      banner.className = 'banner banner-info';
+      banner.innerHTML = '<strong>Assisted Mode (Co-pilot):</strong> Contributor pastes a URL/DOI or drops a PDF. Drupal runs instant duplicate detection &amp; previews metadata before queuing Step 2.';
+      preflight.style.display = 'block';
+      aiTab.style.display = 'inline-block';
+    } else {
+      banner.className = 'banner banner-ok';
+      banner.innerHTML = '<strong>Automated Mode:</strong> Scheduled OAI-PMH / DSpace feeds and optional webhook/n8n intake automatically queue new items (up to 50/run), while humans can still submit single links anytime.';
+      preflight.style.display = 'block';
+      aiTab.style.display = 'inline-block';
+    }
+  }
+
+  function setS2Mode(mode, btn) {
+    btn.parentElement.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const banner = document.getElementById('s2-mode-banner');
+    const aiStage = document.getElementById('s2-ai-stage');
+    const aiBtns = document.getElementById('s2-ai-buttons');
+    const aiPills = document.querySelectorAll('.s2-ai-pill');
+    if (mode === 'manual') {
+      banner.className = 'banner banner-warn';
+      banner.innerHTML = '<strong>Manual Mode:</strong> PDF text extraction and feed metadata still run deterministically, with zero AI calls. Editor fills Dublin Core fields by hand.';
+      aiStage.style.opacity = '0.45';
+      aiBtns.style.display = 'none';
+      aiPills.forEach(p => p.style.display = 'none');
+    } else if (mode === 'assisted') {
+      banner.className = 'banner banner-info';
+      banner.innerHTML = '<strong>Assisted Mode (Co-pilot):</strong> Deterministic extraction ran first. Click <em>"Draft Empty Fields with AI"</em> to populate suggestions with confidence badges &amp; evidence quotes before saving.';
+      aiStage.style.opacity = '1';
+      aiBtns.style.display = 'flex';
+      aiPills.forEach(p => p.style.display = '');
+    } else {
+      banner.className = 'banner banner-ok';
+      banner.innerHTML = '<strong>Automated Mode:</strong> Drupal Queue extracts PDFs and runs AI Dublin Core drafting automatically in the background, saving unpublished <code>Needs Review</code> drafts (respecting daily spend cap).';
+      aiStage.style.opacity = '1';
+      aiBtns.style.display = 'flex';
+      aiPills.forEach(p => p.style.display = '');
+    }
+  }
+
+  function setS3Mode(mode, btn) {
+    btn.parentElement.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const banner = document.getElementById('s3-mode-banner');
+    const qaCard = document.getElementById('s3-qa-card');
+    if (mode === 'manual') {
+      banner.className = 'banner banner-warn';
+      banner.innerHTML = '<strong>Manual Mode:</strong> Human editor inspects the PDF side-by-side with Dublin Core fields and chooses Publish, Metadata-Only, or Archive. No AI QA checks run.';
+      qaCard.style.display = 'none';
+    } else if (mode === 'assisted') {
+      banner.className = 'banner banner-info';
+      banner.innerHTML = '<strong>Assisted Mode (Recommended Default):</strong> AI runs the 5-point QA &amp; licence pre-check automatically and sorts the queue. A human editor always confirms Publish (individually or in batch).';
+      qaCard.style.display = 'block';
+    } else {
+      banner.className = 'banner banner-ok';
+      banner.innerHTML = '<strong>Automated (Guardrailed) Mode:</strong> Items from trusted feeds passing ALL 5 checks (including explicit open licence &amp; &ge;85% confidence) auto-publish. This record was <em>held for human review</em> because <code>dc.rights</code> is blank.';
+      qaCard.style.display = 'block';
+    }
+  }
+
+  let killOn = false;
+  function toggleKillSwitch() {
+    killOn = !killOn;
+    const btn = document.getElementById('kill-switch-btn');
+    const banner = document.getElementById('kill-switch-banner');
+    const selects = document.querySelectorAll('.autonomy-select');
+    if (killOn) {
+      btn.textContent = '⚠ Emergency Manual Override: ON (Click to Resume)';
+      banner.style.display = 'block';
+      selects.forEach(s => { s.dataset.prev = s.value; s.value = 'manual'; s.disabled = true; });
+    } else {
+      btn.textContent = '⚠ Emergency Manual Override: OFF';
+      banner.style.display = 'none';
+      selects.forEach(s => { s.disabled = false; if (s.dataset.prev) s.value = s.dataset.prev; });
+    }
+  }
+</script>
+</body>
+</html>
