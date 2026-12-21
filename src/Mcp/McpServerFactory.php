@@ -7,6 +7,8 @@ namespace Drupal\policy_evidence_interface\Mcp;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\policy_evidence_interface\Plugin\McpResourcePluginManager;
 use Drupal\policy_evidence_interface\Plugin\McpToolPluginManager;
+use Drupal\policy_evidence_interface\Service\McpAccessManager;
+use Drupal\policy_evidence_interface\Service\McpActivityLogger;
 use Drupal\policy_evidence_interface\Service\McpRateLimiter;
 use Mcp\Schema\ResourceDefinition;
 use Mcp\Schema\Tool;
@@ -16,11 +18,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Builds an official PHP MCP SDK Server wired to Drupal's PEI plugins.
- *
- * Supports both handshake-era MCP revisions (2024-11-05 through 2025-11-25)
- * and modern stateless MCP (2026-07-28). Plugin discovery and invocation are
- * individually isolated so a single broken plugin never affects other tools
- * or interrupts the server connection.
  */
 class McpServerFactory {
 
@@ -36,6 +33,8 @@ class McpServerFactory {
     protected readonly LoggerInterface $logger,
     protected readonly AccountProxyInterface $currentUser,
     protected readonly RequestStack $requestStack,
+    protected readonly ?McpAccessManager $accessManager = NULL,
+    protected readonly ?McpActivityLogger $activityLogger = NULL,
   ) {}
 
   /**
@@ -88,6 +87,8 @@ class McpServerFactory {
           currentUser: $this->currentUser,
           requestStack: $this->requestStack,
           transport: $transport,
+          accessManager: $this->accessManager,
+          activityLogger: $this->activityLogger,
         );
 
         $builder->add($sdkTool, $handler);

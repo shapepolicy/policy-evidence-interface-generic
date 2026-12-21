@@ -1,6 +1,13 @@
 policy_evidence_interface.policy_evidence_interface_settings:
-  title: Policy evidence interface settings
-  description: Used for policy evidence interface settings
+  title: 'Policy evidence interface settings'
+  description: 'Configure MCP rate limits, organisation tiers, content policies, and Dublin Core metadata mappings.'
   parent: system.admin_config_system
   route_name: policy_evidence_interface.policy_evidence_interface_settings
   weight: 10
+
+policy_evidence_interface.activity_log:
+  title: 'PEI MCP Activity Log'
+  description: 'Review and export MCP tool usage logs by organisation and user.'
+  parent: system.admin_reports
+  route_name: policy_evidence_interface.activity_log
+  weight: 20

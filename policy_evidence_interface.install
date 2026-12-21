@@ -1,0 +1,126 @@
+<?php
+
+/**
+ * @file
+ * Install, update, and schema hooks for Policy Evidence Interface.
+ */
+
+declare(strict_types=1);
+
+/**
+ * Implements hook_schema().
+ */
+function policy_evidence_interface_schema(): array {
+  $schema['policy_evidence_interface_activity_log'] = [
+    'description' => 'Records MCP tool calls per organisation and user for billing, reporting, troubleshooting, and security.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Primary key.',
+      ],
+      'timestamp' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => 'Unix timestamp of the tool call.',
+      ],
+      'organisation' => [
+        'type' => 'varchar',
+        'length' => 128,
+        'not null' => TRUE,
+        'default' => '',
+        'description' => 'Organisation identifier or tier/caller grouping.',
+      ],
+      'uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => 'Drupal user ID (0 for anonymous/CLI).',
+      ],
+      'username' => [
+        'type' => 'varchar',
+        'length' => 128,
+        'not null' => TRUE,
+        'default' => '',
+        'description' => 'Drupal account name or CLI label.',
+      ],
+      'client_id' => [
+        'type' => 'varchar',
+        'length' => 128,
+        'not null' => TRUE,
+        'default' => '',
+        'description' => 'Rate-limit / OAuth client identifier.',
+      ],
+      'transport' => [
+        'type' => 'varchar',
+        'length' => 16,
+        'not null' => TRUE,
+        'default' => 'http',
+        'description' => 'MCP transport (http or stdio).',
+      ],
+      'tool_name' => [
+        'type' => 'varchar',
+        'length' => 128,
+        'not null' => TRUE,
+        'default' => '',
+        'description' => 'Invoked MCP tool name.',
+      ],
+      'request_summary' => [
+        'type' => 'text',
+        'size' => 'medium',
+        'not null' => FALSE,
+        'description' => 'Sanitized JSON summary of requested tool arguments.',
+      ],
+      'status' => [
+        'type' => 'varchar',
+        'length' => 32,
+        'not null' => TRUE,
+        'default' => 'success',
+        'description' => 'Outcome: success, error, denied_scope, rate_limited, quota_exceeded.',
+      ],
+      'items_returned' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => 'Number of records/passages/pages returned by the tool.',
+      ],
+      'duration_ms' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => 'Execution time in milliseconds.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'timestamp' => ['timestamp'],
+      'organisation' => ['organisation'],
+      'uid' => ['uid'],
+      'tool_name' => ['tool_name'],
+      'status' => ['status'],
+      'org_time' => ['organisation', 'timestamp'],
+    ],
+  ];
+
+  return $schema;
+}
+
+/**
+ * Create the policy_evidence_interface_activity_log table on existing sites.
+ */
+function policy_evidence_interface_update_10001(): void {
+  $schema = \Drupal::database()->schema();
+  if (!$schema->tableExists('policy_evidence_interface_activity_log')) {
+    $tables = policy_evidence_interface_schema();
+    $schema->createTable(
+      'policy_evidence_interface_activity_log',
+      $tables['policy_evidence_interface_activity_log']
+    );
+  }
+}

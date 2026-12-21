@@ -67,7 +67,6 @@ class SearchNodes extends McpToolBase {
     $disallow_tag_ids = $config->get('access_control_tags.disallow_tag_ids');
     $field_storages = \Drupal::service('entity_field.manager')->getFieldStorageDefinitions('node');
 
-    // Exclude nodes referencing disallowed taxonomy terms when field_tags exists.
     if (is_array($disallow_tag_ids) && !empty($disallow_tag_ids) && isset($field_storages['field_tags'])) {
       $disallowed_nids = $storage->getQuery()
         ->accessCheck(FALSE)
@@ -84,9 +83,16 @@ class SearchNodes extends McpToolBase {
 
     /** @var \Drupal\policy_evidence_interface\Service\DublinCoreNormalizer $normalizer */
     $normalizer = \Drupal::service('policy_evidence_interface.dublin_core_normalizer');
+    /** @var \Drupal\policy_evidence_interface\Service\ContentAccessPolicy $policy */
+    $policy = \Drupal::service('policy_evidence_interface.content_access_policy');
 
     $results = [];
     foreach ($nodes as $node) {
+      // Enforce full content/rights policy per item before returning.
+      if ($policy->checkNodeAccess($node) !== NULL) {
+        continue;
+      }
+
       $canonicalUrl = $node->toUrl('canonical', ['absolute' => TRUE])->toString();
       $dc = $normalizer->normalize($node);
 

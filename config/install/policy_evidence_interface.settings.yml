@@ -11,6 +11,19 @@ rate_limit:
 access_control_tags:
   disallow_tag_ids: []
 
+access:
+  organisation_user_field: 'field_organisation'
+
+oauth_scopes: {}
+
+org_tiers: {}
+
+content_policy:
+  allowed_bundles: []
+  restricted_rights_patterns: []
+  pdf_restricted_rights_patterns: []
+  hidden_fields: []
+
 dublin_core:
   repository_name: ''
   field_map:

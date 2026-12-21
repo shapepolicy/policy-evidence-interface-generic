@@ -6,6 +6,21 @@ policy_evidence_interface.policy_evidence_interface_settings:
   requirements:
     _permission: 'administer site configuration'
 
+policy_evidence_interface.activity_log:
+  path: '/admin/reports/policy-evidence-interface/activity-log'
+  defaults:
+    _title: 'Policy Evidence Interface Activity Log'
+    _controller: '\Drupal\policy_evidence_interface\Controller\ActivityLogController::overview'
+  requirements:
+    _permission: 'administer mcp server'
+
+policy_evidence_interface.activity_log_export:
+  path: '/admin/reports/policy-evidence-interface/activity-log/export'
+  defaults:
+    _controller: '\Drupal\policy_evidence_interface\Controller\ActivityLogController::exportCsv'
+  requirements:
+    _permission: 'administer mcp server'
+
 policy_evidence_interface.pdf_reader_state:
   path: '/pdf_reader/state'
   defaults:
@@ -32,9 +47,8 @@ policy_evidence_interface.endpoint:
   methods: [GET, POST, DELETE, OPTIONS]
   options:
     no_cache: TRUE
-    _auth: ['oauth2'] # Enables Simple OAuth authentication middleware
+    _auth: ['oauth2']
 
-# Standard RFC 9728 Protected Resource Metadata Endpoint
 policy_evidence_interface.resource_metadata_base:
   path: '/.well-known/oauth-protected-resource'
   defaults:
@@ -42,7 +56,6 @@ policy_evidence_interface.resource_metadata_base:
   requirements:
     _permission: 'access mcp server'
 
-# Protected Resource Metadata Endpoint (RFC 9728 for MCP)
 policy_evidence_interface.resource_metadata:
   path: '/.well-known/oauth-protected-resource/_mcp'
   defaults:
@@ -50,7 +63,6 @@ policy_evidence_interface.resource_metadata:
   requirements:
     _permission: 'access mcp server'
 
-# OAuth Server Metadata Endpoint
 policy_evidence_interface.auth_metadata:
   path: '/.well-known/oauth-authorization-server'
   defaults:
@@ -58,8 +70,6 @@ policy_evidence_interface.auth_metadata:
   requirements:
     _permission: 'access mcp server'
 
-# Mocked OAuth Server client register Give Client id
-# wont dynamically add client you will need to preset a conusmer to pcke
 policy_evidence_interface.register:
   path: '/oauth/getclientid'
   defaults:

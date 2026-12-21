@@ -57,37 +57,20 @@ class ReadNodePdf extends McpToolBase {
       return ['error' => "Node {$nid} not found."];
     }
 
-    if (!$node->isPublished()) {
-      return ['error' => "Node {$nid} is not published."];
+    /** @var \Drupal\policy_evidence_interface\Service\ContentAccessPolicy $policy */
+    $policy = \Drupal::service('policy_evidence_interface.content_access_policy');
+    if ($deniedReason = $policy->checkNodeAccess($node)) {
+      return ['error' => $deniedReason];
     }
 
-    if (!$node->access('view')) {
-      return ['error' => "Node {$nid} is not accessible."];
-    }
-
-    // Disallowed taxonomy tag check (safe when field_tags is absent or config is empty).
-    $config = \Drupal::config('policy_evidence_interface.settings');
-    $disallow_tag_ids = $config->get('access_control_tags.disallow_tag_ids');
-    if (is_array($disallow_tag_ids) && !empty($disallow_tag_ids) && $node->hasField('field_tags')) {
-      $terms = $node->get('field_tags')->referencedEntities();
-      foreach ($terms as $term) {
-        $term_id = $term->id();
-        $term_name = $term->label();
-        if (in_array($term_id, $disallow_tag_ids)) {
-          return ['error' => "Node {$nid} is not allowed to be read due to containing tag: {$term_name}."];
-        }
-      }
-    }
-
-    // Locate an attached PDF file field (checks common names first, then any file field).
     $file = $this->findAttachedPdf($node);
 
     if (!$file) {
       return ['error' => "Node {$nid} has no PDF file attached."];
     }
 
-    if (!$file->access('download')) {
-      return ['error' => "PDF attachment on node {$nid} is not accessible."];
+    if ($fileDenied = $policy->checkFileAccess($file, $node)) {
+      return ['error' => $fileDenied];
     }
 
     $full_path = \Drupal::service('file_system')->realpath($file->getFileUri());
@@ -107,7 +90,6 @@ class ReadNodePdf extends McpToolBase {
       $pages  = $pdf->getPages();
       $total_pages = count($pages);
 
-      // Convert 1-based input to 0-based index.
       $page_index = $page_start - 1;
 
       if ($page_index < 0 || $page_index >= $total_pages) {
@@ -115,25 +97,13 @@ class ReadNodePdf extends McpToolBase {
       }
 
       $text = $pages[$page_index]->getText();
-
-      // Remove null bytes.
       $text = str_replace("\0", '', $text);
-
-      // Decode HTML entities.
       $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-      // Remove control characters while keeping newlines and tabs.
       $text = preg_replace('/[^\P{C}\n\t]+/u', '', $text);
-
-      // Collapse excessive whitespace.
       $text = preg_replace('/[ \t]+/', ' ', $text);
       $text = preg_replace('/\n{3,}/', "\n\n", $text);
-
-      // Normalize encoding.
       $text = mb_convert_encoding($text, 'UTF-8', 'auto');
 
-      // Detect non-extractable (scanned / font-encoded) text while allowing
-      // non-Latin Unicode scripts (e.g. CJK policy documents).
       $letterCount = preg_match_all('/\p{L}/u', $text);
       $charCount = max(mb_strlen($text, 'UTF-8'), 1);
       if (($letterCount / $charCount) < 0.2) {
@@ -169,7 +139,6 @@ class ReadNodePdf extends McpToolBase {
       }
     }
 
-    // Fallback: scan all file fields on the node for a PDF attachment.
     foreach ($node->getFieldDefinitions() as $field_name => $definition) {
       if ($definition->getType() !== 'file' || !$node->hasField($field_name) || $node->get($field_name)->isEmpty()) {
         continue;

@@ -48,32 +48,15 @@ class GetNode extends McpToolBase {
       return ['error' => "Node {$nid} not found."];
     }
 
-    if (!$node->isPublished()) {
-      return ['error' => "Node {$nid} is not published."];
+    /** @var \Drupal\policy_evidence_interface\Service\ContentAccessPolicy $policy */
+    $policy = \Drupal::service('policy_evidence_interface.content_access_policy');
+    if ($deniedReason = $policy->checkNodeAccess($node)) {
+      return ['error' => $deniedReason];
     }
 
-    if (!$node->access('view')) {
-      return ['error' => "Node {$nid} is not accessible."];
-    }
-
-    // Disallowed taxonomy tag check (safe when field_tags is absent or config is empty).
-    $config = \Drupal::config('policy_evidence_interface.settings');
-    $disallow_tag_ids = $config->get('access_control_tags.disallow_tag_ids');
-    if (is_array($disallow_tag_ids) && !empty($disallow_tag_ids) && $node->hasField('field_tags')) {
-      $terms = $node->get('field_tags')->referencedEntities();
-      foreach ($terms as $term) {
-        $term_id = $term->id();
-        $term_name = $term->label();
-        if (in_array($term_id, $disallow_tag_ids)) {
-          return ['error' => "Node {$nid} is not allowed to be read due to containing tag: {$term_name}."];
-        }
-      }
-    }
-
-    // Build a field value map for all non-computed fields.
+    // Build a field value map for all non-computed fields, applying hidden-field redaction.
     $fields = [];
     foreach ($node->getFieldDefinitions() as $field_name => $definition) {
-      // Skip internal fields already surfaced at top level.
       if (in_array($field_name, ['nid', 'vid', 'type', 'uuid', 'langcode', 'status', 'title', 'uid', 'created', 'changed', 'promote', 'sticky', 'default_langcode', 'revision_translation_affected'])) {
         continue;
       }
@@ -81,6 +64,7 @@ class GetNode extends McpToolBase {
         $fields[$field_name] = $node->get($field_name)->getString();
       }
     }
+    $fields = $policy->filterExposedFields($fields);
 
     $canonicalUrl = $node->toUrl('canonical', ['absolute' => TRUE])->toString();
 

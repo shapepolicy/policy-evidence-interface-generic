@@ -32,6 +32,25 @@ services:
       - '@config.factory'
       - '@file_url_generator'
 
+  policy_evidence_interface.access_manager:
+    class: Drupal\policy_evidence_interface\Service\McpAccessManager
+    arguments:
+      - '@config.factory'
+      - '@entity_type.manager'
+
+  policy_evidence_interface.content_access_policy:
+    class: Drupal\policy_evidence_interface\Service\ContentAccessPolicy
+    arguments:
+      - '@config.factory'
+      - '@policy_evidence_interface.dublin_core_normalizer'
+
+  policy_evidence_interface.activity_logger:
+    class: Drupal\policy_evidence_interface\Service\McpActivityLogger
+    arguments:
+      - '@database'
+      - '@datetime.time'
+      - '@logger.channel.policy_evidence_interface'
+
   policy_evidence_interface.mcp_server_factory:
     class: Drupal\policy_evidence_interface\Mcp\McpServerFactory
     arguments:
@@ -41,3 +60,5 @@ services:
       - '@logger.channel.policy_evidence_interface'
       - '@current_user'
       - '@request_stack'
+      - '@policy_evidence_interface.access_manager'
+      - '@policy_evidence_interface.activity_logger'

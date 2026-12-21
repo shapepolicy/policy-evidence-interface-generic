@@ -7,7 +7,10 @@ use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 
 /**
- * Limits how often MCP tools can be called using dynamic module configuration.
+ * Limits MCP tool calls per caller/organisation using dynamic configuration.
+ *
+ * Supports both short-window rate limits (global and per-tool) and
+ * organisation-level period quotas (daily/monthly caps) driven by role tiers.
  */
 final class McpRateLimiter {
 
@@ -18,38 +21,53 @@ final class McpRateLimiter {
   ) {}
 
   /**
-   * Checks whether this caller can call this tool.
+   * Checks whether this caller/organisation can invoke this tool.
+   *
+   * @param string $clientId
+   *   Caller or organisation identifier (e.g. "org:research", "user:5", "stdio").
+   * @param string $toolName
+   *   MCP tool name.
+   * @param array<string, mixed>|null $tierOverride
+   *   Optional organisation tier overrides:
+   *   - rate_limit (int): overrides global window limit
+   *   - window_seconds (int): overrides rate window duration
+   *   - tool_limits (array<string, int>): per-tool overrides
+   *   - quota_limit (int): max calls per quota period (0 = unlimited)
+   *   - quota_period_seconds (int): quota reset window in seconds (default 86400)
+   *
+   * @return array{allowed: bool, message: string, retry_after: int|string, reason?: string}
    */
-  public function check(string $clientId, string $toolName): array {
-    
+  public function check(string $clientId, string $toolName, ?array $tierOverride = NULL): array {
     $config = $this->configFactory->get('policy_evidence_interface.settings');
     $rateLimitConfig = $config->get('rate_limit') ?? [];
 
     // 1. Check if rate limiting is enabled globally.
     if (!($rateLimitConfig['enabled'] ?? FALSE)) {
       return [
-        'allowed' => False,
+        'allowed' => FALSE,
         'message' => 'All tools are disabled',
-        'retry_after' => "INFINITE",
+        'retry_after' => 'INFINITE',
       ];
     }
 
-    $windowSeconds = (int) ($rateLimitConfig['global']['window_seconds'] ?? 9999);
-    $globalLimit = (int) ($rateLimitConfig['global']['limit'] ?? 0);
+    $windowSeconds = (int) ($tierOverride['window_seconds'] ?? $rateLimitConfig['global']['window_seconds'] ?? 9999);
+    $globalLimit = isset($tierOverride['rate_limit'])
+      ? (int) $tierOverride['rate_limit']
+      : (int) ($rateLimitConfig['global']['limit'] ?? 0);
 
     $clientHash = hash('sha256', $clientId);
     $globalKey = 'mcp_rate:global:' . $clientHash;
     $toolKey = 'mcp_rate:tool:' . $toolName . ':' . $clientHash;
 
-    // 2. Check global rate limit.
+    // 2. Check global / organisation rate limit.
     $globalCounter = $this->getCounter($globalKey, $windowSeconds);
-    if($globalLimit == 0){
+    if ($globalLimit == 0) {
       return [
         'allowed' => FALSE,
         'message' => 'All tools are disabled via global rate limiter = 0',
-        'retry_after' => "INFINITE",
+        'retry_after' => 'INFINITE',
       ];
-    } 
+    }
     if ($globalCounter['count'] >= $globalLimit) {
       return [
         'allowed' => FALSE,
@@ -58,8 +76,13 @@ final class McpRateLimiter {
       ];
     }
 
-    // 3. Resolve tool-specific limit (falls back to global limit if not explicitly defined).
-    $toolLimit = (int) ($rateLimitConfig['tools'][$toolName]['limit'] ?? 0);
+    // 3. Resolve tool-specific limit.
+    if (isset($tierOverride['tool_limits'][$toolName])) {
+      $toolLimit = (int) $tierOverride['tool_limits'][$toolName];
+    }
+    else {
+      $toolLimit = (int) ($rateLimitConfig['tools'][$toolName]['limit'] ?? 0);
+    }
 
     $toolCounter = $this->getCounter($toolKey, $windowSeconds);
     if ($toolLimit == 0) {
@@ -69,7 +92,7 @@ final class McpRateLimiter {
           'Tool "%s" is disabled via via tool rate limiter = 0.',
           $toolName,
         ),
-        'retry_after' => "INFINITE",
+        'retry_after' => 'INFINITE',
       ];
     }
     if ($toolCounter['count'] >= $toolLimit) {
@@ -83,12 +106,40 @@ final class McpRateLimiter {
       ];
     }
 
+    // 4. Enforce organisation period quota when configured (quota_limit > 0).
+    $quotaLimit = (int) ($tierOverride['quota_limit'] ?? 0);
+    $quotaPeriod = (int) ($tierOverride['quota_period_seconds'] ?? 86400);
+    $quotaKey = NULL;
+    $quotaCounter = NULL;
+
+    if ($quotaLimit > 0 && $quotaPeriod > 0) {
+      $quotaKey = 'mcp_quota:period:' . $clientHash;
+      $quotaCounter = $this->getCounter($quotaKey, $quotaPeriod);
+      if ($quotaCounter['count'] >= $quotaLimit) {
+        return [
+          'allowed' => FALSE,
+          'message' => sprintf(
+            'Organisation quota exceeded (%d/%d calls in current period).',
+            $quotaCounter['count'],
+            $quotaLimit,
+          ),
+          'retry_after' => max(0, $quotaCounter['expires'] - $this->time->getCurrentTime()),
+          'reason' => 'quota_exceeded',
+        ];
+      }
+    }
+
     // Increment and store updated counters.
     $globalCounter['count']++;
     $toolCounter['count']++;
 
     $this->saveCounter($globalKey, $globalCounter);
     $this->saveCounter($toolKey, $toolCounter);
+
+    if ($quotaKey !== NULL && $quotaCounter !== NULL) {
+      $quotaCounter['count']++;
+      $this->saveCounter($quotaKey, $quotaCounter);
+    }
 
     return [
       'allowed' => TRUE,

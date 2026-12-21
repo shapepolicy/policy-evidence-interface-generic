@@ -6,6 +6,7 @@ namespace Drupal\policy_evidence_interface\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\policy_evidence_interface\Mcp\McpServerFactory;
+use Drupal\policy_evidence_interface\Service\McpAccessManager;
 use GuzzleHttp\Psr7\HttpFactory;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Server\Transport\Http\Middleware\PassthroughMiddleware;
@@ -20,10 +21,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Controller for the MCP Streamable HTTP endpoint (/_mcp) and OAuth discovery.
- *
- * Uses the official PHP MCP SDK (mcp/sdk) StreamableHttpTransport, supporting
- * both handshake-era revisions (2024-11-05 through 2025-11-25) and modern
- * stateless MCP (2026-07-28).
  */
 class McpServerController extends ControllerBase {
 
@@ -41,6 +38,7 @@ class McpServerController extends ControllerBase {
   public function __construct(
     protected readonly McpServerFactory $serverFactory,
     protected readonly LoggerInterface $logger,
+    protected readonly McpAccessManager $accessManager,
   ) {}
 
   /**
@@ -50,6 +48,7 @@ class McpServerController extends ControllerBase {
     return new static(
       $container->get('policy_evidence_interface.mcp_server_factory'),
       $container->get('logger.channel.policy_evidence_interface'),
+      $container->get('policy_evidence_interface.access_manager'),
     );
   }
 
@@ -57,12 +56,10 @@ class McpServerController extends ControllerBase {
    * Main handler for all MCP Streamable HTTP requests on /_mcp.
    */
   public function handle(Request $request): Response {
-    // Handle CORS preflight before authentication.
     if ($request->getMethod() === 'OPTIONS') {
       return $this->corsResponse(new Response('', 204));
     }
 
-    // Simple OAuth populates the authenticated Drupal account.
     $account = $this->currentUser();
 
     if ($account->isAnonymous()) {
@@ -73,7 +70,6 @@ class McpServerController extends ControllerBase {
       return $this->buildUnauthorizedResponse($request);
     }
 
-    // Bridge Symfony Request -> PSR-7 ServerRequest -> mcp/sdk -> Symfony Response.
     $httpFactory = new HttpFactory();
     $psrHttpFactory = new PsrHttpFactory($httpFactory, $httpFactory, $httpFactory, $httpFactory);
     $httpFoundationFactory = new HttpFoundationFactory();
@@ -81,9 +77,6 @@ class McpServerController extends ControllerBase {
     $psrRequest = $psrHttpFactory->createRequest($request)
       ->withAttribute(StreamableHttpTransport::PRINCIPAL_ATTRIBUTE, 'user:' . $account->id());
 
-    // Drupal handles host validation via trusted_host_patterns and this
-    // controller applies explicit CORS headers, so pass PassthroughMiddleware
-    // to opt out of the SDK's localhost-only DNS rebinding default.
     $transport = new StreamableHttpTransport(
       request: $psrRequest,
       responseFactory: $httpFactory,
@@ -100,10 +93,6 @@ class McpServerController extends ControllerBase {
     return $this->corsResponse($symfonyResponse);
   }
 
-  // ---------------------------------------------------------------------------
-  // OAuth 2.1 Discovery & Client Registration Endpoints
-  // ---------------------------------------------------------------------------
-
   /**
    * Resource Metadata Endpoint (/.well-known/oauth-protected-resource).
    */
@@ -115,7 +104,7 @@ class McpServerController extends ControllerBase {
       'authorization_servers' => [
         $baseUrl,
       ],
-      'scopes_supported' => ['mcp_connector_scope'],
+      'scopes_supported' => $this->accessManager->getSupportedScopes(),
       'bearer_methods_supported' => ['header'],
     ]);
   }
