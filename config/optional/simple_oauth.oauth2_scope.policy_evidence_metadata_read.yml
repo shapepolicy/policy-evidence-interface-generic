@@ -1,0 +1,16 @@
+langcode: en
+status: true
+dependencies: {  }
+id: policy_evidence_metadata_read
+name: 'policy_evidence:metadata:read'
+description: 'Read normalized Dublin Core metadata and citations for evidence records'
+grant_types:
+  authorization_code:
+    status: true
+  refresh_token:
+    status: true
+umbrella: false
+parent: null
+granularity_id: permission
+granularity_configuration:
+  permission: 'access content'

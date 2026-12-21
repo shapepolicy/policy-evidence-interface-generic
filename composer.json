@@ -1,13 +1,15 @@
 {
     "name": "shapepolicy/policy-evidence-interface",
-    "description": "Drupal module providing a standards-based Policy Evidence Interface over Model Context Protocol (MCP).",
+    "description": "Drupal module providing standards-based Policy Evidence services, Dublin Core metadata tools, PDF extraction, licence policies, and rate limiting on the contributed mcp_server stack.",
     "type": "drupal-module",
     "license": "MIT",
     "require": {
-        "drupal/simple_oauth": "^6.1",
-        "guzzlehttp/psr7": "^2.0 || ^3.0",
+        "drupal/mcp_server": "^2.0.0-beta9",
+        "drupal/mcp_server_oauth": "^1.0.0-alpha4",
+        "drupal/mcp_server_tool_bridge": "^1.0.0-beta7",
+        "drupal/simple_oauth": "^6.1.5",
+        "drupal/tool": "^1.0.0-rc1",
         "mcp/sdk": "0.10.0",
-        "smalot/pdfparser": "^2.12",
-        "symfony/psr-http-message-bridge": "^2.3 || ^6.4 || ^7.0"
+        "smalot/pdfparser": "^2.12"
     }
 }

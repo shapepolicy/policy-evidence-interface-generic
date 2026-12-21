@@ -35,45 +35,4 @@ policy_evidence_interface.pdf_reader_read:
     _controller: '\Drupal\policy_evidence_interface\Controller\PdfReaderController::read'
     _title: 'pdf reader read'
   requirements:
-    _permission: 'Access Content'
-
-policy_evidence_interface.endpoint:
-  path: '/_mcp'
-  defaults:
-    _controller: '\Drupal\policy_evidence_interface\Controller\McpServerController::handle'
-    _title: 'MCP Server'
-  requirements:
-    _permission: 'access mcp server'
-  methods: [GET, POST, DELETE, OPTIONS]
-  options:
-    no_cache: TRUE
-    _auth: ['oauth2']
-
-policy_evidence_interface.resource_metadata_base:
-  path: '/.well-known/oauth-protected-resource'
-  defaults:
-    _controller: '\Drupal\policy_evidence_interface\Controller\McpServerController::getResourceMetadata'
-  requirements:
-    _permission: 'access mcp server'
-
-policy_evidence_interface.resource_metadata:
-  path: '/.well-known/oauth-protected-resource/_mcp'
-  defaults:
-    _controller: '\Drupal\policy_evidence_interface\Controller\McpServerController::getResourceMetadata'
-  requirements:
-    _permission: 'access mcp server'
-
-policy_evidence_interface.auth_metadata:
-  path: '/.well-known/oauth-authorization-server'
-  defaults:
-    _controller: '\Drupal\policy_evidence_interface\Controller\McpServerController::getAuthMetadata'
-  requirements:
-    _permission: 'access mcp server'
-
-policy_evidence_interface.register:
-  path: '/oauth/getclientid'
-  defaults:
-    _controller: '\Drupal\policy_evidence_interface\Controller\McpServerController::mockedRegister'
-  requirements:
-    _permission: 'access mcp server'
-  methods: [POST]
+    _permission: 'access content'

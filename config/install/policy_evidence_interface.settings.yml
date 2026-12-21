@@ -1,29 +1,13 @@
-pdf_file: 'default.pdf'
-pdf_root_path: 'sites/default/files/2026-05'
-
-rate_limit:
-  enabled: true
-
-  global:
-    limit: 0
-    window_seconds: 60
-
+pdf_root_path: 'public://pdfs'
+pdf_file: 'sample.pdf'
 access_control_tags:
   disallow_tag_ids: []
-
-access:
-  organisation_user_field: 'field_organisation'
-
-oauth_scopes: {}
-
-org_tiers: {}
-
 content_policy:
   allowed_bundles: []
+  hidden_fields: []
   restricted_rights_patterns: []
   pdf_restricted_rights_patterns: []
-  hidden_fields: []
-
+org_tiers: {}
 dublin_core:
   repository_name: ''
   field_map:
@@ -42,3 +26,21 @@ dublin_core:
     coverage: 'field_dc_coverage, field_jurisdiction'
     rights: 'field_dc_rights, field_licence, field_license'
     provenance: 'field_dc_provenance, field_provenance'
+rate_limit:
+  enabled: true
+  global:
+    limit: 60
+    window_seconds: 60
+  tools:
+    read_node_pdf:
+      limit: 30
+    get_dublin_core_metadata:
+      limit: 60
+    write_dublin_core_metadata:
+      limit: 10
+    search_evidence:
+      limit: 60
+    entity_list:
+      limit: 60
+    entity_metadata:
+      limit: 60

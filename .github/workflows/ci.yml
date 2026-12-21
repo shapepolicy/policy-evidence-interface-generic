@@ -20,11 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Drupal 10.6 / Drush 12
-            drupal: "^10.6"
-            drush: "^12.5"
-            php: "8.3"
-          - name: Drupal 11.4 / Drush 13
+          - name: Drupal 11.4+ / Drush 13 (PHP 8.3)
             drupal: "^11.4"
             drush: "^13.7"
             php: "8.3"
@@ -44,19 +40,35 @@ jobs:
       - name: Validate composer.json
         run: composer validate --strict
 
+      - name: Verify modular service boundary (no MCP/Tool API imports in src/Service)
+        run: |
+          if grep -rn -E 'use (Mcp|Drupal\\mcp_server|Drupal\\tool)\\' src/Service/; then
+            echo "Disallowed MCP or Tool API import found inside plain Drupal service layer."
+            exit 1
+          fi
+
       - name: Lint PHP files
         run: find . \( -name "*.php" -o -name "*.module" -o -name "*.install" -o -name "*.inc" \) -print0 | xargs -0 -n1 php -l
 
-      - name: Install and enable module in Drupal
+      - name: Install and enable module stack in Drupal
         run: |
           composer create-project "drupal/recommended-project:${{ matrix.drupal }}" "$RUNNER_TEMP/drupal" --no-install
           cd "$RUNNER_TEMP/drupal"
           rm -f composer.lock
+          composer config minimum-stability alpha
+          composer config prefer-stable true
           composer config --no-plugins allow-plugins.symfony/runtime true
           composer config repositories.policy-evidence-interface path "$GITHUB_WORKSPACE"
-          composer require "drush/drush:${{ matrix.drush }}" "shapepolicy/policy-evidence-interface:@dev"
+          composer require \
+            "drush/drush:${{ matrix.drush }}" \
+            "drupal/mcp_server:2.0.0-beta9" \
+            "drupal/mcp_server_oauth:1.0.0-alpha4" \
+            "drupal/mcp_server_tool_bridge:1.0.0-beta7" \
+            "drupal/tool:1.0.0-rc1" \
+            "drupal/tool_belt:1.0.0-alpha7" \
+            "shapepolicy/policy-evidence-interface:@dev"
           vendor/bin/drush site:install minimal --db-url=sqlite://sites/default/files/.ht.sqlite --yes
-          vendor/bin/drush pm:enable policy_evidence_interface policy_evidence_interface_basic_tools --yes
+          vendor/bin/drush pm:enable simple_oauth simple_oauth_pkce simple_oauth_server_metadata simple_oauth_client_registration tool tool_belt tool_belt_content mcp_server mcp_server_tool_bridge mcp_server_oauth policy_evidence_interface --yes
           vendor/bin/drush help mcp:server > /dev/null
 
       - name: Run composer security audit

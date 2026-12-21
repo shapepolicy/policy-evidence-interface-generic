@@ -275,4 +275,18 @@ final class McpRateLimiterTest extends UnitTestCase {
     $this->assertTrue($limiter->check('stdio', 'get_node')['allowed']);
   }
 
+
+  /**
+   * Tests that bridged tool_api__<name> names resolve configured <name> limits.
+   */
+  public function testBridgedToolApiPrefixResolvesShortToolLimit(): void {
+    $limiter = $this->createLimiter($this->enabledConfig(10, 2));
+
+    $this->assertTrue($limiter->check('user:1', 'tool_api__get_node')['allowed']);
+    $this->assertTrue($limiter->check('user:1', 'tool_api__get_node')['allowed']);
+    $denied = $limiter->check('user:1', 'tool_api__get_node');
+    $this->assertFalse($denied['allowed']);
+    $this->assertStringContainsString('Rate limit exceeded', $denied['message']);
+  }
+
 }

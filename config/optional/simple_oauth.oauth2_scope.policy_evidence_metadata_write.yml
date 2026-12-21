@@ -1,0 +1,16 @@
+langcode: en
+status: true
+dependencies: {  }
+id: policy_evidence_metadata_write
+name: 'policy_evidence:metadata:write'
+description: 'Update Dublin Core metadata fields on evidence records the account may edit'
+grant_types:
+  authorization_code:
+    status: true
+  refresh_token:
+    status: true
+umbrella: false
+parent: null
+granularity_id: permission
+granularity_configuration:
+  permission: 'write policy evidence metadata'

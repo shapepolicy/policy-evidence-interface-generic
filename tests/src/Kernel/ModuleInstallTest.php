@@ -4,79 +4,100 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\policy_evidence_interface\Kernel;
 
-use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Tests what the module sets up when it is installed.
+ * Verifies module installation, service wiring, permissions, and optional config.
  *
  * @group policy_evidence_interface
  */
 #[Group('policy_evidence_interface')]
 #[RunTestsInSeparateProcesses]
-final class ModuleInstallTest extends KernelTestBase {
+final class ModuleInstallTest extends PolicyEvidenceKernelTestBase {
 
   /**
-   * Drupal finds no schema for the module's config; see the tests README.
-   *
-   * @var string[]
+   * Verifies core services, database schema, and permissions install cleanly.
    */
-  protected static $configSchemaCheckerExclusions = ['policy_evidence_interface.settings'];
+  public function testServicesSchemaAndPermissions(): void {
+    foreach ([
+      'policy_evidence_interface.pdf_reader',
+      'policy_evidence_interface.evidence_search',
+      'policy_evidence_interface.dublin_core_normalizer',
+      'policy_evidence_interface.dublin_core_writer',
+      'policy_evidence_interface.content_access_policy',
+      'policy_evidence_interface.rate_limiter',
+      'policy_evidence_interface.access_manager',
+      'policy_evidence_interface.activity_logger',
+      'policy_evidence_interface.rate_limit_middleware',
+    ] as $serviceId) {
+      $this->assertTrue($this->container->has($serviceId), "Service {$serviceId} must be registered.");
+    }
 
-  /**
-   * {@inheritdoc}
-   */
-  protected static $modules = ['system', 'user', 'policy_evidence_interface'];
+    $schema = $this->container->get('database')->schema();
+    $this->assertTrue($schema->tableExists('policy_evidence_interface_activity_log'));
 
-  /**
-   * Tests the default settings after install: every tool starts disabled.
-   */
-  public function testDefaultSettings(): void {
-    $this->installConfig(['policy_evidence_interface']);
-
-    $settings = $this->config('policy_evidence_interface.settings');
-
-    $this->assertTrue($settings->get('rate_limit.enabled'));
-    $this->assertSame(0, $settings->get('rate_limit.global.limit'));
-    $this->assertSame(60, $settings->get('rate_limit.global.window_seconds'));
-    $this->assertSame([], $settings->get('access_control_tags.disallow_tag_ids'));
+    // Verify no duplicate "access mcp server" permission in our module.
+    $permissions = $this->container->get('user.permissions')->getPermissions();
+    $this->assertSame('mcp_server', $permissions['access mcp server']['provider']);
+    $this->assertSame('policy_evidence_interface', $permissions['administer mcp server']['provider']);
+    $this->assertSame('policy_evidence_interface', $permissions['write policy evidence metadata']['provider']);
   }
 
   /**
-   * Tests that the five tools and three resources are discovered.
+   * Verifies Tool API plugins and ResourceProvider plugins are discovered.
    */
-  public function testPluginDiscovery(): void {
-    $tools = array_keys(\Drupal::service('plugin.manager.policy_evidence_interface.tool')->getDefinitions());
-    $resources = array_keys(\Drupal::service('plugin.manager.policy_evidence_interface.resource')->getDefinitions());
-    sort($tools);
-    sort($resources);
+  public function testToolAndResourcePluginsDiscovered(): void {
+    $toolDefs = $this->container->get('plugin.manager.tool')->getDefinitions();
+    foreach ([
+      'policy_evidence_interface:read_node_pdf',
+      'policy_evidence_interface:get_dublin_core_metadata',
+      'policy_evidence_interface:write_dublin_core_metadata',
+      'policy_evidence_interface:search_evidence',
+    ] as $toolId) {
+      $this->assertArrayHasKey($toolId, $toolDefs);
+    }
 
-    $this->assertSame(PolicyEvidenceKernelTestBase::CORE_TOOLS, $tools);
-    $this->assertSame(['content_types', 'recent_nodes', 'site_info'], $resources);
+    $resourceDefs = $this->container->get('plugin.manager.mcp_server.resource_provider')->getDefinitions();
+    foreach ([
+      'policy_evidence_site_info',
+      'policy_evidence_recent_nodes',
+      'policy_evidence_content_types',
+    ] as $providerId) {
+      $this->assertArrayHasKey($providerId, $resourceDefs);
+    }
   }
 
   /**
-   * Tests that enabling the sub-module adds its tool.
+   * Verifies optional OAuth scopes and bridged tool configs import cleanly.
    */
-  public function testSubModuleAddsTool(): void {
-    $this->enableModules(['policy_evidence_interface_basic_tools']);
+  public function testOptionalBridgedToolAndScopeConfig(): void {
+    $this->container->get('config.installer')->installOptionalConfig(NULL, [
+      'module' => 'policy_evidence_interface',
+    ]);
 
-    $tools = \Drupal::service('plugin.manager.policy_evidence_interface.tool')->getDefinitions();
+    $toolStorage = $this->container->get('entity_type.manager')->getStorage('mcp_tool_config');
+    $readPdf = $toolStorage->load('read_node_pdf');
+    $getDc = $toolStorage->load('get_dublin_core_metadata');
+    $search = $toolStorage->load('search_evidence');
+    $writeDc = $toolStorage->load('write_dublin_core_metadata');
 
-    $this->assertArrayHasKey('list_content_types_sub', $tools);
-  }
+    $this->assertNotNull($readPdf);
+    $this->assertTrue($readPdf->status());
+    $this->assertSame(['drupal:mcp:connect', 'policy_evidence:pdf:read'], $readPdf->getThirdPartySetting('mcp_server_oauth', 'scopes'));
 
-  /**
-   * Tests the path, methods and permission of the MCP endpoint route.
-   */
-  public function testEndpointRoute(): void {
-    $route = \Drupal::service('router.route_provider')->getRouteByName('policy_evidence_interface.endpoint');
+    $this->assertNotNull($getDc);
+    $this->assertTrue($getDc->status());
+    $this->assertSame(['drupal:mcp:connect', 'policy_evidence:metadata:read'], $getDc->getThirdPartySetting('mcp_server_oauth', 'scopes'));
 
-    $this->assertSame('/_mcp', $route->getPath());
-    $this->assertEqualsCanonicalizing(['GET', 'POST', 'DELETE', 'OPTIONS'], $route->getMethods());
-    $this->assertSame('access mcp server', $route->getRequirement('_permission'));
-    $this->assertSame(['oauth2'], $route->getOption('_auth'));
+    $this->assertNotNull($search);
+    $this->assertTrue($search->status());
+    $this->assertSame(['drupal:mcp:connect', 'policy_evidence:read'], $search->getThirdPartySetting('mcp_server_oauth', 'scopes'));
+
+    // Write tool ships disabled by default (read-only first).
+    $this->assertNotNull($writeDc);
+    $this->assertFalse($writeDc->status());
+    $this->assertSame(['drupal:mcp:connect', 'policy_evidence:metadata:write'], $writeDc->getThirdPartySetting('mcp_server_oauth', 'scopes'));
   }
 
 }

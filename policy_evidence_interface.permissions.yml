@@ -1,9 +1,9 @@
-access mcp server:
-  title: 'Access MCP Server'
-  description: 'Allows access to the MCP server endpoint.'
+administer mcp server:
+  title: 'Administer Policy Evidence Interface'
+  description: 'Administer Policy Evidence Interface settings, Dublin Core field mappings, rate limits, and activity logs.'
   restrict access: TRUE
 
-administer mcp server:
-  title: 'Administer MCP Server'
-  description: 'Administer MCP server settings and view all available tools/resources.'
+write policy evidence metadata:
+  title: 'Write Policy Evidence Dublin Core metadata'
+  description: 'Allows updating mapped Dublin Core metadata fields on records the account is permitted to edit.'
   restrict access: TRUE

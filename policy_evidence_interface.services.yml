@@ -3,22 +3,6 @@ services:
     parent: logger.channel_base
     arguments: ['policy_evidence_interface']
 
-  policy_evidence_interface.tool_manager:
-    class: Drupal\policy_evidence_interface\McpToolManager
-    arguments: ['@plugin.manager.policy_evidence_interface.tool']
-
-  policy_evidence_interface.resource_manager:
-    class: Drupal\policy_evidence_interface\McpResourceManager
-    arguments: ['@plugin.manager.policy_evidence_interface.resource']
-
-  plugin.manager.policy_evidence_interface.tool:
-    class: Drupal\policy_evidence_interface\Plugin\McpToolPluginManager
-    parent: default_plugin_manager
-
-  plugin.manager.policy_evidence_interface.resource:
-    class: Drupal\policy_evidence_interface\Plugin\McpResourcePluginManager
-    parent: default_plugin_manager
-
   policy_evidence_interface.rate_limiter:
     class: Drupal\policy_evidence_interface\Service\McpRateLimiter
     arguments:
@@ -32,6 +16,12 @@ services:
       - '@config.factory'
       - '@file_url_generator'
 
+  policy_evidence_interface.dublin_core_writer:
+    class: Drupal\policy_evidence_interface\Service\DublinCoreMetadataWriter
+    arguments:
+      - '@entity_type.manager'
+      - '@policy_evidence_interface.dublin_core_normalizer'
+
   policy_evidence_interface.access_manager:
     class: Drupal\policy_evidence_interface\Service\McpAccessManager
     arguments:
@@ -43,25 +33,6 @@ services:
     arguments:
       - '@config.factory'
       - '@policy_evidence_interface.dublin_core_normalizer'
-
-  policy_evidence_interface.activity_logger:
-    class: Drupal\policy_evidence_interface\Service\McpActivityLogger
-    arguments:
-      - '@database'
-      - '@datetime.time'
-      - '@logger.channel.policy_evidence_interface'
-
-  policy_evidence_interface.mcp_server_factory:
-    class: Drupal\policy_evidence_interface\Mcp\McpServerFactory
-    arguments:
-      - '@plugin.manager.policy_evidence_interface.tool'
-      - '@plugin.manager.policy_evidence_interface.resource'
-      - '@policy_evidence_interface.rate_limiter'
-      - '@logger.channel.policy_evidence_interface'
-      - '@current_user'
-      - '@request_stack'
-      - '@policy_evidence_interface.access_manager'
-      - '@policy_evidence_interface.activity_logger'
 
   policy_evidence_interface.pdf_reader:
     class: Drupal\policy_evidence_interface\Service\PdfReaderService
@@ -78,8 +49,21 @@ services:
       - '@policy_evidence_interface.content_access_policy'
       - '@policy_evidence_interface.dublin_core_normalizer'
 
-  policy_evidence_interface.dublin_core_writer:
-    class: Drupal\policy_evidence_interface\Service\DublinCoreMetadataWriter
+  policy_evidence_interface.activity_logger:
+    class: Drupal\policy_evidence_interface\Service\McpActivityLogger
     arguments:
-      - '@entity_type.manager'
-      - '@policy_evidence_interface.dublin_core_normalizer'
+      - '@database'
+      - '@datetime.time'
+      - '@logger.channel.policy_evidence_interface'
+
+  policy_evidence_interface.rate_limit_middleware:
+    class: Drupal\policy_evidence_interface\Middleware\McpRateLimitMiddleware
+    arguments:
+      - '@policy_evidence_interface.rate_limiter'
+      - '@policy_evidence_interface.access_manager'
+      - '@policy_evidence_interface.activity_logger'
+      - '@current_user'
+      - '@mcp_server.psr17_factory'
+      - '@mcp_server.psr17_factory'
+    tags:
+      - { name: mcp_server.transport_middleware, priority: 25 }

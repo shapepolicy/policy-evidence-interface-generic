@@ -1,0 +1,162 @@
+policy_evidence_interface.settings:
+  type: config_object
+  label: 'Policy Evidence Interface settings'
+  mapping:
+    pdf_root_path:
+      type: string
+      label: 'PDF root path'
+    pdf_file:
+      type: string
+      label: 'Default PDF file'
+    access_control_tags:
+      type: mapping
+      label: 'Access control tag restrictions'
+      mapping:
+        disallow_tag_ids:
+          type: sequence
+          label: 'Disallowed taxonomy term IDs'
+          sequence:
+            type: integer
+            label: 'Term ID'
+    content_policy:
+      type: mapping
+      label: 'Content and licence policy'
+      mapping:
+        allowed_bundles:
+          type: sequence
+          label: 'Allowed content bundles'
+          sequence:
+            type: string
+            label: 'Bundle machine name'
+        hidden_fields:
+          type: sequence
+          label: 'Hidden field machine names'
+          sequence:
+            type: string
+            label: 'Field machine name'
+        restricted_rights_patterns:
+          type: sequence
+          label: 'Restricted dc.rights patterns blocking record return'
+          sequence:
+            type: string
+            label: 'Rights pattern'
+        pdf_restricted_rights_patterns:
+          type: sequence
+          label: 'Restricted dc.rights patterns blocking PDF extraction'
+          sequence:
+            type: string
+            label: 'Rights pattern'
+    org_tiers:
+      type: sequence
+      label: 'Organisation rate and quota tiers keyed by role ID'
+      sequence:
+        type: mapping
+        label: 'Organisation tier'
+        mapping:
+          rate_limit:
+            type: integer
+            label: 'Window rate limit'
+          window_seconds:
+            type: integer
+            label: 'Window duration in seconds'
+          quota_limit:
+            type: integer
+            label: 'Quota limit per period'
+          quota_period_seconds:
+            type: integer
+            label: 'Quota period in seconds'
+          allowed_tools:
+            type: sequence
+            label: 'Allowed tool names'
+            sequence:
+              type: string
+              label: 'Tool name'
+          tool_limits:
+            type: sequence
+            label: 'Per-tool rate limits'
+            sequence:
+              type: integer
+              label: 'Limit'
+    dublin_core:
+      type: mapping
+      label: 'Dublin Core metadata mapping settings'
+      mapping:
+        repository_name:
+          type: string
+          label: 'Repository display name for citations'
+        field_map:
+          type: mapping
+          label: 'Dublin Core field mappings'
+          mapping:
+            creator:
+              type: string
+              label: 'dc.creator field mapping'
+            subject:
+              type: string
+              label: 'dc.subject field mapping'
+            description:
+              type: string
+              label: 'dc.description field mapping'
+            publisher:
+              type: string
+              label: 'dc.publisher field mapping'
+            contributor:
+              type: string
+              label: 'dc.contributor field mapping'
+            date:
+              type: string
+              label: 'dc.date field mapping'
+            type:
+              type: string
+              label: 'dc.type field mapping'
+            format:
+              type: string
+              label: 'dc.format field mapping'
+            identifier:
+              type: string
+              label: 'dc.identifier field mapping'
+            source:
+              type: string
+              label: 'dc.source field mapping'
+            language:
+              type: string
+              label: 'dc.language field mapping'
+            relation:
+              type: string
+              label: 'dc.relation field mapping'
+            coverage:
+              type: string
+              label: 'dc.coverage field mapping'
+            rights:
+              type: string
+              label: 'dc.rights field mapping'
+            provenance:
+              type: string
+              label: 'dc.provenance field mapping'
+    rate_limit:
+      type: mapping
+      label: 'Rate limit settings'
+      mapping:
+        enabled:
+          type: boolean
+          label: 'Enable rate limiting'
+        global:
+          type: mapping
+          label: 'Global rate limit'
+          mapping:
+            limit:
+              type: integer
+              label: 'Global request limit'
+            window_seconds:
+              type: integer
+              label: 'Rate limit window in seconds'
+        tools:
+          type: sequence
+          label: 'Tool-specific rate limits'
+          sequence:
+            type: mapping
+            label: 'Tool rate limit'
+            mapping:
+              limit:
+                type: integer
+                label: 'Tool request limit'

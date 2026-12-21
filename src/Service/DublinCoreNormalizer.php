@@ -242,7 +242,7 @@ class DublinCoreNormalizer {
       return NULL;
     }
 
-    foreach ($this->parseCandidateList($fieldMap[$dcTerm]) as $fieldName) {
+    foreach ($this->parseCandidates($fieldMap[$dcTerm]) as $fieldName) {
       if ($node->hasField($fieldName)) {
         return $fieldName;
       }

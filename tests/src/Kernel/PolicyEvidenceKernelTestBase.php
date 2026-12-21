@@ -4,61 +4,23 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\policy_evidence_interface\Kernel;
 
-use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
+use Drupal\file\Entity\File;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\node\NodeInterface;
-use Drupal\policy_evidence_interface\Drush\Commands\McpServerCommands;
-use Drupal\policy_evidence_interface\Controller\McpServerController;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\taxonomy\Entity\Vocabulary;
-use Drupal\taxonomy\TermInterface;
-use Drupal\Tests\field\Traits\EntityReferenceFieldCreationTrait;
-use Drupal\Tests\node\Traits\ContentTypeCreationTrait;
-use Drupal\Tests\user\Traits\UserCreationTrait;
-use Drupal\user\UserInterface;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
+use Drupal\tool\ExecutableResult;
+use Drupal\user\Entity\Role;
+use Drupal\user\Entity\User;
 
 /**
- * Sets up a small site for the module's kernel tests.
- *
- * The content model matches what the README asks for:
- * - "article" has body, field_tags and field_pdf_article.
- * - "page" has none of those fields.
- * The term "restricted" is in the disallowed tag list; "public" is not.
+ * Base class for Policy Evidence Interface kernel tests on mcp_server.
  */
 abstract class PolicyEvidenceKernelTestBase extends KernelTestBase {
-
-  use ContentTypeCreationTrait;
-  use EntityReferenceFieldCreationTrait;
-  use UserCreationTrait;
-
-  /**
-   * The five tools provided by the main module.
-   */
-  public const CORE_TOOLS = [
-    'get_node',
-    'get_site_info',
-    'list_content_types',
-    'read_node_pdf',
-    'search_nodes',
-  ];
-
-  /**
-   * Drupal finds no schema for the module's config; see the tests README.
-   *
-   * @var string[]
-   */
-  protected static $configSchemaCheckerExclusions = ['policy_evidence_interface.settings'];
-
-  /**
-   * Run as a normal user: without this, user 1 would bypass access checks.
-   */
-  protected bool $usesSuperUserAccessPolicy = FALSE;
 
   /**
    * {@inheritdoc}
@@ -66,34 +28,22 @@ abstract class PolicyEvidenceKernelTestBase extends KernelTestBase {
   protected static $modules = [
     'system',
     'user',
-    'field',
-    'filter',
-    'text',
-    'file',
     'node',
+    'field',
+    'file',
+    'text',
+    'filter',
+    'options',
     'taxonomy',
+    'serialization',
+    'consumers',
+    'simple_oauth',
+    'tool',
+    'mcp_server',
+    'mcp_server_tool_bridge',
+    'mcp_server_oauth',
     'policy_evidence_interface',
   ];
-
-  /**
-   * The disallowed term.
-   */
-  protected TermInterface $restrictedTerm;
-
-  /**
-   * A term that is not disallowed.
-   */
-  protected TermInterface $publicTerm;
-
-  /**
-   * The user who runs the tools, with "access content".
-   */
-  protected UserInterface $reader;
-
-  /**
-   * A real directory used as public://, so PDFs have a real path on disk.
-   */
-  protected string $publicDirectory;
 
   /**
    * {@inheritdoc}
@@ -103,82 +53,209 @@ abstract class PolicyEvidenceKernelTestBase extends KernelTestBase {
 
     $this->installEntitySchema('user');
     $this->installEntitySchema('node');
-    $this->installEntitySchema('taxonomy_term');
     $this->installEntitySchema('file');
+    $this->installEntitySchema('taxonomy_term');
     $this->installSchema('file', ['file_usage']);
     $this->installSchema('node', ['node_access']);
-    $this->installConfig(['filter', 'node', 'policy_evidence_interface']);
+    $this->installSchema('policy_evidence_interface', ['policy_evidence_interface_activity_log']);
+    $this->installConfig(['system', 'node', 'filter', 'field', 'mcp_server', 'policy_evidence_interface']);
 
-    // Kernel tests keep public:// in a virtual file system that has no real
-    // path, but read_node_pdf needs one, so use a temporary directory.
-    $this->publicDirectory = sys_get_temp_dir() . '/pei_test_' . $this->randomMachineName();
-    mkdir($this->publicDirectory);
-    $this->setSetting('file_public_path', $this->publicDirectory);
-
-    $this->createContentModel();
-
-    Vocabulary::create(['vid' => 'tags', 'name' => 'Tags'])->save();
-    $this->restrictedTerm = Term::create(['vid' => 'tags', 'name' => 'restricted']);
-    $this->restrictedTerm->save();
-    $this->publicTerm = Term::create(['vid' => 'tags', 'name' => 'public']);
-    $this->publicTerm->save();
-
-    $this->config('policy_evidence_interface.settings')
-      ->set('access_control_tags.disallow_tag_ids', [(int) $this->restrictedTerm->id()])
-      ->save();
-
-    $this->reader = $this->setUpCurrentUser([], ['access content']);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function tearDown(): void {
-    // Not set if setUp() failed early; skip so the real error stays visible.
-    if (isset($this->publicDirectory)) {
-      \Drupal::service('file_system')->deleteRecursive($this->publicDirectory);
+    // Ensure anonymous and authenticated roles exist with basic view access.
+    if (!Role::load('anonymous')) {
+      Role::create(['id' => 'anonymous', 'label' => 'Anonymous'])->save();
     }
-    parent::tearDown();
+    if (!Role::load('authenticated')) {
+      Role::create(['id' => 'authenticated', 'label' => 'Authenticated'])->save();
+    }
+    $this->grantPermissions(Role::load('authenticated'), ['access content']);
+
+    // Default acting user with standard content read permission.
+    $viewer = $this->createUserWithPermissions(['access content']);
+    $this->container->get('current_user')->setAccount($viewer);
   }
 
   /**
-   * Creates the "article" and "page" content types and their fields.
+   * Creates a user with a dedicated role carrying the given permissions.
+   *
+   * @param list<string> $permissions
    */
-  private function createContentModel(): void {
-    // createContentType() also adds the body field.
-    $this->createContentType(['type' => 'article', 'name' => 'Article']);
-    NodeType::create(['type' => 'page', 'name' => 'Page'])->save();
+  protected function createUserWithPermissions(array $permissions, ?string $roleId = NULL): User {
+    $rid = $roleId ?? 'test_role_' . strtolower($this->randomMachineName(6));
+    $role = Role::load($rid);
+    if (!$role) {
+      $role = Role::create(['id' => $rid, 'label' => $rid]);
+    }
+    foreach ($permissions as $perm) {
+      $role->grantPermission($perm);
+    }
+    $role->save();
 
-    $this->createEntityReferenceField(
-      'node',
-      'article',
-      'field_tags',
-      'Tags',
-      'taxonomy_term',
-      'default',
-      [],
-      FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED,
-    );
-    FieldStorageConfig::create([
-      'field_name' => 'field_pdf_article',
-      'entity_type' => 'node',
-      'type' => 'file',
-    ])->save();
-    FieldConfig::create([
-      'field_name' => 'field_pdf_article',
-      'entity_type' => 'node',
-      'bundle' => 'article',
-    ])->save();
+    $user = User::create([
+      'name' => 'user_' . strtolower($this->randomMachineName(6)),
+      'status' => 1,
+      'roles' => [$rid],
+    ]);
+    $user->save();
+    return $user;
   }
 
   /**
-   * Creates and saves a published article owned by the reader.
+   * Grants permissions to a Role entity.
+   *
+   * @param list<string> $permissions
    */
-  protected function createArticle(string $title, array $values = []): NodeInterface {
+  protected function grantPermissions(?Role $role, array $permissions): void {
+    if (!$role) {
+      return;
+    }
+    foreach ($permissions as $perm) {
+      $role->grantPermission($perm);
+    }
+    $role->save();
+  }
+
+  /**
+   * Creates a publication content type with Dublin Core + PDF + tag fields.
+   */
+  protected function createPublicationSchema(string $bundle = 'publication'): void {
+    if (!NodeType::load($bundle)) {
+      NodeType::create([
+        'type' => $bundle,
+        'name' => ucfirst($bundle),
+      ])->save();
+    }
+
+    foreach (['tags' => 'Tags', 'subjects' => 'Subjects'] as $vid => $label) {
+      if (!Vocabulary::load($vid)) {
+        Vocabulary::create(['vid' => $vid, 'name' => $label])->save();
+      }
+    }
+
+    $this->ensureField($bundle, 'field_dc_description', 'string_long', 'Description', 1);
+    $this->ensureField($bundle, 'field_dc_creator', 'string', 'Creators', -1);
+    $this->ensureField($bundle, 'field_dc_publisher', 'string', 'Publisher', 1);
+    $this->ensureField($bundle, 'field_dc_date', 'string', 'Date', 1);
+    $this->ensureField($bundle, 'field_dc_rights', 'string', 'Rights', 1);
+    $this->ensureField($bundle, 'field_dc_identifier', 'string', 'Identifiers', -1);
+    $this->ensureField($bundle, 'field_dc_provenance', 'string', 'Provenance', -1);
+    $this->ensureField($bundle, 'field_internal_notes', 'string_long', 'Internal notes', 1);
+    $this->ensureTaxonomyField($bundle, 'field_tags', 'tags', 'Tags');
+    $this->ensureTaxonomyField($bundle, 'field_subjects', 'subjects', 'Subjects');
+    $this->ensureFileField($bundle, 'field_pdf_file', 'PDF file');
+  }
+
+  /**
+   * Adds a simple scalar or text field to a node bundle.
+   */
+  protected function ensureField(string $bundle, string $fieldName, string $type, string $label, int $cardinality = 1): void {
+    if (!FieldStorageConfig::loadByName('node', $fieldName)) {
+      FieldStorageConfig::create([
+        'field_name' => $fieldName,
+        'entity_type' => 'node',
+        'type' => $type,
+        'cardinality' => $cardinality,
+      ])->save();
+    }
+    if (!FieldConfig::loadByName('node', $bundle, $fieldName)) {
+      FieldConfig::create([
+        'field_name' => $fieldName,
+        'entity_type' => 'node',
+        'bundle' => $bundle,
+        'label' => $label,
+      ])->save();
+    }
+  }
+
+  /**
+   * Adds a taxonomy term reference field to a node bundle.
+   */
+  protected function ensureTaxonomyField(string $bundle, string $fieldName, string $vid, string $label): void {
+    if (!FieldStorageConfig::loadByName('node', $fieldName)) {
+      FieldStorageConfig::create([
+        'field_name' => $fieldName,
+        'entity_type' => 'node',
+        'type' => 'entity_reference',
+        'cardinality' => -1,
+        'settings' => ['target_type' => 'taxonomy_term'],
+      ])->save();
+    }
+    if (!FieldConfig::loadByName('node', $bundle, $fieldName)) {
+      FieldConfig::create([
+        'field_name' => $fieldName,
+        'entity_type' => 'node',
+        'bundle' => $bundle,
+        'label' => $label,
+        'settings' => [
+          'handler' => 'default:taxonomy_term',
+          'handler_settings' => [
+            'target_bundles' => [$vid => $vid],
+          ],
+        ],
+      ])->save();
+    }
+  }
+
+  /**
+   * Adds a file field to a node bundle.
+   */
+  protected function ensureFileField(string $bundle, string $fieldName, string $label): void {
+    if (!FieldStorageConfig::loadByName('node', $fieldName)) {
+      FieldStorageConfig::create([
+        'field_name' => $fieldName,
+        'entity_type' => 'node',
+        'type' => 'file',
+        'cardinality' => 1,
+      ])->save();
+    }
+    if (!FieldConfig::loadByName('node', $bundle, $fieldName)) {
+      FieldConfig::create([
+        'field_name' => $fieldName,
+        'entity_type' => 'node',
+        'bundle' => $bundle,
+        'label' => $label,
+        'settings' => ['file_extensions' => 'pdf txt'],
+      ])->save();
+    }
+  }
+
+  /**
+   * Creates a taxonomy term in the specified vocabulary.
+   */
+  protected function createTerm(string $vid, string $name): Term {
+    $term = Term::create(['vid' => $vid, 'name' => $name]);
+    $term->save();
+    return $term;
+  }
+
+  /**
+   * Copies a fixture PDF from tests/fixtures/ into public:// and saves a File.
+   */
+  protected function createPdfFileFromFixture(string $fixtureName): File {
+    $source = dirname(__DIR__, 2) . '/fixtures/' . $fixtureName;
+    $this->assertFileExists($source);
+
+    $dir = 'public://pdfs';
+    $this->container->get('file_system')->prepareDirectory($dir, 1);
+    $dest = $dir . '/' . uniqid('test_', TRUE) . '_' . $fixtureName;
+    copy($source, $this->container->get('file_system')->realpath($dir) . '/' . basename($dest));
+
+    $file = File::create([
+      'uri' => $dest,
+      'filename' => $fixtureName,
+      'filemime' => 'application/pdf',
+      'status' => 1,
+    ]);
+    $file->save();
+    return $file;
+  }
+
+  /**
+   * Creates and saves a node with the given values.
+   */
+  protected function createPublicationNode(array $values): NodeInterface {
     $node = Node::create($values + [
-      'type' => 'article',
-      'title' => $title,
-      'uid' => $this->reader->id(),
+      'type' => 'publication',
+      'title' => 'Sample Policy Publication',
       'status' => 1,
     ]);
     $node->save();
@@ -186,177 +263,18 @@ abstract class PolicyEvidenceKernelTestBase extends KernelTestBase {
   }
 
   /**
-   * Creates $count published articles titled "Housing 1", "Housing 2", ...
+   * Executes a Drupal Tool API tool via ToolManager and returns ExecutableResult.
    */
-  protected function createHousingArticles(int $count): void {
-    for ($i = 1; $i <= $count; $i++) {
-      $this->createArticle("Housing $i");
+  protected function runTool(string $toolId, array $inputs): ExecutableResult {
+    /** @var \Drupal\tool\Tool\ToolManager $manager */
+    $manager = $this->container->get('plugin.manager.tool');
+    /** @var \Drupal\tool\Tool\ToolInterface $tool */
+    $tool = $manager->createInstance($toolId);
+    foreach ($inputs as $name => $value) {
+      $tool->setInputValue($name, $value);
     }
-  }
-
-  /**
-   * Creates an article with a tests/fixtures PDF in field_pdf_article.
-   */
-  protected function createArticleWithPdf(string $fixture, array $values = []): NodeInterface {
-    $source = __DIR__ . '/../../fixtures/' . $fixture;
-    $this->assertFileExists($source, "Test setup: fixture $fixture exists.");
-    $file = \Drupal::service('file.repository')->writeData(file_get_contents($source), 'public://' . $fixture);
-
-    return $this->createArticle('Report with PDF', $values + [
-      'field_pdf_article' => ['target_id' => $file->id()],
-    ]);
-  }
-
-  /**
-   * Runs a tool plugin with the given arguments.
-   */
-  protected function runTool(string $plugin_id, array $arguments): mixed {
-    return \Drupal::service('plugin.manager.policy_evidence_interface.tool')
-      ->createInstance($plugin_id)
-      ->execute($arguments);
-  }
-
-  /**
-   * Allows 100 calls per minute to each core tool.
-   *
-   * After install every limit is 0, which blocks all tool calls.
-   */
-  protected function allowToolCalls(): void {
-    $this->config('policy_evidence_interface.settings')
-      ->set('rate_limit', [
-        'enabled' => TRUE,
-        'global' => ['limit' => 100, 'window_seconds' => 60],
-        'tools' => array_fill_keys(self::CORE_TOOLS, ['limit' => 100]),
-      ])
-      ->save();
-  }
-
-  /**
-   * Gives the reader the mcp_connector role that the HTTP endpoint requires.
-   */
-  protected function grantMcpRole(): void {
-    $this->createRole([], 'mcp_connector', 'MCP connector');
-    $this->reader->addRole('mcp_connector');
-    $this->reader->save();
-  }
-
-  /**
-   * Sends a raw request body to the HTTP endpoint controller.
-   */
-  protected function sendHttp(
-    string $method,
-    string $body = '',
-    string $url = 'http://localhost/_mcp',
-    array $extraServer = [],
-  ): Response {
-    $server = $extraServer + [
-      'CONTENT_TYPE' => 'application/json',
-      'HTTP_ACCEPT' => 'application/json, text/event-stream',
-    ];
-    $request = Request::create($url, $method, [], [], [], $server, $body);
-    $request_stack = $this->container->get('request_stack');
-    $request_stack->push($request);
-    try {
-      return McpServerController::create($this->container)->handle($request);
-    }
-    finally {
-      $request_stack->pop();
-    }
-  }
-
-  /**
-   * Sends one JSON-RPC message over HTTP and returns the decoded response.
-   */
-  protected function httpRpc(string $method, array $params = [], array $extraServer = []): array {
-    $payload = ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method];
-    if ($params !== []) {
-      $payload['params'] = $params;
-    }
-    $body = json_encode($payload);
-    return json_decode($this->sendHttp('POST', $body, 'http://localhost/_mcp', $extraServer)->getContent(), TRUE);
-  }
-
-  /**
-   * Sends one JSON-RPC message through the real stdio transport (drush mcp:server).
-   *
-   * When testing non-initialize methods, performs the MCP initialize handshake
-   * first on the same stdio stream so the real SDK lifecycle is exercised.
-   */
-  protected function stdioRpc(?string $method, array $params = [], ?int $id = 1): ?array {
-    $commands = new McpServerCommands(
-      $this->container->get('policy_evidence_interface.mcp_server_factory'),
-    );
-
-    $lines = [];
-    $needsHandshake = $method !== NULL && $method !== 'initialize' && $method !== 'notifications/initialized';
-    if ($needsHandshake) {
-      $lines[] = json_encode([
-        'jsonrpc' => '2.0',
-        'id' => 9999,
-        'method' => 'initialize',
-        'params' => [
-          'protocolVersion' => '2025-11-25',
-          'capabilities' => new \stdClass(),
-          'clientInfo' => ['name' => 'phpunit', 'version' => '1.0'],
-        ],
-      ]);
-      $lines[] = json_encode([
-        'jsonrpc' => '2.0',
-        'method' => 'notifications/initialized',
-      ]);
-    }
-
-    $message = ['jsonrpc' => '2.0'];
-    if ($id !== NULL) {
-      $message['id'] = $id;
-    }
-    if ($method !== NULL) {
-      $message['method'] = $method;
-    }
-    if ($params !== []) {
-      $message['params'] = $params;
-    }
-    $lines[] = json_encode($message);
-
-    $in = fopen('php://memory', 'r+');
-    $outFile = tempnam(sys_get_temp_dir(), 'pei_stdio_');
-    $out = fopen($outFile, 'w+');
-    fwrite($in, implode("\n", $lines) . "\n");
-    rewind($in);
-
-    try {
-      $commands->runWithStreams($in, $out);
-      $raw = trim((string) file_get_contents($outFile));
-    }
-    finally {
-      if (is_resource($in)) {
-        fclose($in);
-      }
-      if (is_resource($out)) {
-        fclose($out);
-      }
-      @unlink($outFile);
-    }
-
-    if ($raw === '') {
-      return NULL;
-    }
-
-    $responses = array_map(
-      fn (string $line): array => json_decode($line, TRUE),
-      array_filter(explode("\n", $raw), fn (string $line): bool => trim($line) !== ''),
-    );
-
-    if ($needsHandshake) {
-      // Drop the initialize response (id 9999) and return the target response.
-      $filtered = array_values(array_filter(
-        $responses,
-        fn (array $resp): bool => ($resp['id'] ?? NULL) !== 9999,
-      ));
-      return $filtered[0] ?? NULL;
-    }
-
-    return $responses[0] ?? NULL;
+    $tool->execute();
+    return $tool->getResult();
   }
 
 }

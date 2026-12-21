@@ -4,27 +4,47 @@ declare(strict_types=1);
 
 namespace Drupal\policy_evidence_interface\Form;
 
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\TypedConfigManagerInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\policy_evidence_interface\Plugin\McpToolPluginManager;
 use Drupal\policy_evidence_interface\Service\DublinCoreNormalizer;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Configure Policy evidence interface settings for this site.
+ * Configure Policy Evidence Interface settings, Dublin Core mapping, and limits.
  */
 final class PolicyEvidenceInterfaceSettingsForm extends ConfigFormBase {
 
+  /**
+   * Default bridged tools displayed when no mcp_tool_config entities exist yet.
+   */
+  private const DEFAULT_TOOLS = [
+    'read_node_pdf' => 'Read publication PDF page',
+    'get_dublin_core_metadata' => 'Get Dublin Core metadata',
+    'write_dublin_core_metadata' => 'Update Dublin Core metadata',
+    'search_evidence' => 'Search policy evidence',
+    'entity_list' => 'List entities (Tool Belt)',
+    'entity_metadata' => 'Get entity metadata (Tool Belt)',
+  ];
+
   public function __construct(
-    private readonly McpToolPluginManager $toolManager,
-  ) {}
+    ConfigFactoryInterface $config_factory,
+    TypedConfigManagerInterface $typed_config_manager,
+    protected readonly EntityTypeManagerInterface $entityTypeManager,
+  ) {
+    parent::__construct($config_factory, $typed_config_manager);
+  }
 
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container) {
+  public static function create(ContainerInterface $container): static {
     return new static(
-      $container->get('plugin.manager.policy_evidence_interface.tool')
+      $container->get('config.factory'),
+      $container->get('config.typed'),
+      $container->get('entity_type.manager'),
     );
   }
 
@@ -48,46 +68,51 @@ final class PolicyEvidenceInterfaceSettingsForm extends ConfigFormBase {
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $config = $this->config('policy_evidence_interface.settings');
 
-    $config_tags = $config->get('access_control_tags');
-    $disallow_tag_ids = isset($config_tags['disallow_tag_ids']) ? $config_tags['disallow_tag_ids'] : [];
+    $form['pdf_root_path'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('PDF Root Path'),
+      '#default_value' => $config->get('pdf_root_path') ?? 'public://pdfs',
+      '#required' => TRUE,
+    ];
 
+    $form['pdf_file'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Default PDF Filename'),
+      '#default_value' => $config->get('pdf_file') ?? 'sample.pdf',
+      '#required' => TRUE,
+    ];
+
+    $disallow_tag_ids = $config->get('access_control_tags.disallow_tag_ids') ?? [];
     $form['disallow_tag_ids'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Disallowed Taxonomy Tag IDs'),
-      '#description' => $this->t('Enter Taxonomy IDs separated by commas (e.g., 1, 2, 3).'),
+      '#description' => $this->t('Comma-separated numeric taxonomy term IDs whose tagged records are blocked across all evidence tools.'),
       '#default_value' => is_array($disallow_tag_ids) ? implode(', ', $disallow_tag_ids) : '',
     ];
 
-    // Rate Limiting Details Fieldset.
+    // Rate limiting settings.
     $form['rate_limit'] = [
       '#type' => 'details',
-      '#title' => $this->t('MCP Rate Limiting Settings'),
+      '#title' => $this->t('Rate Limiting'),
       '#open' => TRUE,
       '#tree' => TRUE,
     ];
 
     $form['rate_limit']['enabled'] = [
       '#type' => 'checkbox',
-      '#title' => $this->t('Enable rate limiting'),
-      '#default_value' => $config->get('rate_limit.enabled') ?? TRUE,
+      '#title' => $this->t('Enable MCP tool access (rate limiter active)'),
+      '#default_value' => (bool) ($config->get('rate_limit.enabled') ?? TRUE),
     ];
 
     $form['rate_limit']['global'] = [
       '#type' => 'fieldset',
-      '#title' => $this->t('Global Limits'),
-      '#states' => [
-        'visible' => [
-          ':input[name="rate_limit[enabled]"]' => ['checked' => TRUE],
-        ],
-      ],
+      '#title' => $this->t('Global Rate Limit'),
     ];
-
-    $globalLimit = $config->get('rate_limit.global.limit') ?? 5;
 
     $form['rate_limit']['global']['limit'] = [
       '#type' => 'number',
-      '#title' => $this->t('Global limit'),
-      '#default_value' => $globalLimit,
+      '#title' => $this->t('Global request limit per window'),
+      '#default_value' => (int) ($config->get('rate_limit.global.limit') ?? 60),
       '#min' => 0,
       '#required' => TRUE,
     ];
@@ -95,35 +120,23 @@ final class PolicyEvidenceInterfaceSettingsForm extends ConfigFormBase {
     $form['rate_limit']['global']['window_seconds'] = [
       '#type' => 'number',
       '#title' => $this->t('Window duration (seconds)'),
-      '#default_value' => $config->get('rate_limit.global.window_seconds') ?? 60,
-      '#min' => 0,
+      '#default_value' => (int) ($config->get('rate_limit.global.window_seconds') ?? 60),
+      '#min' => 1,
       '#required' => TRUE,
     ];
 
-    // Tool-specific settings populated from Plugin Manager definitions.
     $form['rate_limit']['tools'] = [
       '#type' => 'fieldset',
-      '#title' => $this->t('Tool-Specific Limits'),
-      '#description' => $this->t('Override rate limits for discovered plugin tools.'),
-      '#states' => [
-        'visible' => [
-          ':input[name="rate_limit[enabled]"]' => ['checked' => TRUE],
-        ],
-      ],
+      '#title' => $this->t('Per-Tool Rate Limits'),
+      '#description' => $this->t('Configure per-window limits for bridged MCP tools (0 disables the tool).'),
     ];
 
-    foreach ($this->toolManager->getDefinitions() as $id => $definition) {
-      /** @var \Drupal\policy_evidence_interface\Plugin\McpToolInterface $plugin */
-      $plugin = $this->toolManager->createInstance($id);
-      $toolDef = $plugin->getToolDefinition();
-
-      $label = $toolDef['label'] ?? $definition['label'] ?? $id;
-      $defaultLimit = 0;
-
+    $tools = $this->discoverBridgedTools();
+    foreach ($tools as $id => $label) {
       $form['rate_limit']['tools'][$id]['limit'] = [
         '#type' => 'number',
-        '#title' => $this->t('@label limit', ['@label' => $label]),
-        '#default_value' => $config->get("rate_limit.tools.{$id}.limit") ?? $defaultLimit,
+        '#title' => $this->t('@label (@id) limit', ['@label' => $label, '@id' => $id]),
+        '#default_value' => (int) ($config->get("rate_limit.tools.{$id}.limit") ?? 0),
         '#min' => 0,
         '#required' => TRUE,
       ];
@@ -133,7 +146,7 @@ final class PolicyEvidenceInterfaceSettingsForm extends ConfigFormBase {
     $form['dublin_core'] = [
       '#type' => 'details',
       '#title' => $this->t('Dublin Core Metadata Mapping'),
-      '#description' => $this->t('Map your Drupal content fields to standard Dublin Core (DCMI) terms. Enter one or more comma-separated Drupal field machine names per term; the first populated field on each record is used.'),
+      '#description' => $this->t('Map your Drupal content fields to standard Dublin Core (DCMI) terms. Configure one exact field machine name per term (or a comma-separated fallback list).'),
       '#open' => FALSE,
       '#tree' => TRUE,
     ];
@@ -166,10 +179,9 @@ final class PolicyEvidenceInterfaceSettingsForm extends ConfigFormBase {
    * {@inheritdoc}
    */
   public function validateForm(array &$form, FormStateInterface $form_state): void {
-    $input = $form_state->getValue('disallow_tag_ids');
-    if (!empty($input)) {
+    $input = (string) $form_state->getValue('disallow_tag_ids');
+    if (trim($input) !== '') {
       $values = array_filter(explode(',', str_replace(' ', '', $input)));
-
       foreach ($values as $value) {
         if (!is_numeric($value)) {
           $form_state->setErrorByName('disallow_tag_ids', $this->t('The field must contain numeric Tag IDs only.'));
@@ -185,21 +197,22 @@ final class PolicyEvidenceInterfaceSettingsForm extends ConfigFormBase {
    * {@inheritdoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
-    $input = $form_state->getValue('disallow_tag_ids');
-
-    $tag_ids_array = [];
-    if (!empty($input)) {
-      $tag_ids_array = array_map('intval', array_filter(explode(',', str_replace(' ', '', $input))));
-      $tag_ids_array = array_values(array_unique($tag_ids_array));
+    $input = (string) $form_state->getValue('disallow_tag_ids');
+    $tagIds = [];
+    if (trim($input) !== '') {
+      $tagIds = array_values(array_unique(array_map(
+        'intval',
+        array_filter(explode(',', str_replace(' ', '', $input))),
+      )));
     }
 
     $config = $this->configFactory()->getEditable('policy_evidence_interface.settings');
-    $access_control_tags = $config->get('access_control_tags') ?: [];
-    $access_control_tags['disallow_tag_ids'] = $tag_ids_array;
+    $accessControlTags = $config->get('access_control_tags') ?: [];
+    $accessControlTags['disallow_tag_ids'] = $tagIds;
 
     $editable = $this->config('policy_evidence_interface.settings')
       ->set('rate_limit', $form_state->getValue('rate_limit'))
-      ->set('access_control_tags', $access_control_tags)
+      ->set('access_control_tags', $accessControlTags)
       ->set('pdf_root_path', $form_state->getValue('pdf_root_path'))
       ->set('pdf_file', $form_state->getValue('pdf_file'));
 
@@ -223,6 +236,22 @@ final class PolicyEvidenceInterfaceSettingsForm extends ConfigFormBase {
 
     $editable->save();
     parent::submitForm($form, $form_state);
+  }
+
+  /**
+   * Returns bridged MCP tool IDs mapped to human-readable labels.
+   *
+   * @return array<string, string>
+   */
+  private function discoverBridgedTools(): array {
+    $tools = self::DEFAULT_TOOLS;
+    if ($this->entityTypeManager->hasDefinition('mcp_tool_config')) {
+      $configs = $this->entityTypeManager->getStorage('mcp_tool_config')->loadMultiple();
+      foreach ($configs as $id => $entity) {
+        $tools[(string) $id] = (string) ($entity->label() ?: $id);
+      }
+    }
+    return $tools;
   }
 
 }

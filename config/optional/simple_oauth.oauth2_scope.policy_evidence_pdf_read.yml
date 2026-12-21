@@ -1,0 +1,16 @@
+langcode: en
+status: true
+dependencies: {  }
+id: policy_evidence_pdf_read
+name: 'policy_evidence:pdf:read'
+description: 'Extract readable pages from policy evidence PDF attachments'
+grant_types:
+  authorization_code:
+    status: true
+  refresh_token:
+    status: true
+umbrella: false
+parent: null
+granularity_id: permission
+granularity_configuration:
+  permission: 'access content'

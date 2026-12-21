@@ -1,0 +1,15 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - mcp_server_oauth
+    - policy_evidence_interface
+third_party_settings:
+  mcp_server_oauth:
+    authentication_mode: required
+    scopes:
+      - 'drupal:mcp:connect'
+      - 'policy_evidence:metadata:read'
+id: get_dublin_core_metadata
+tool_id: 'policy_evidence_interface:get_dublin_core_metadata'
+description: null
