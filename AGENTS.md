@@ -4,7 +4,7 @@ This repository (`shapepolicy/policy-evidence-interface-generic`) holds Shape Po
 
 ## 1. Git, Commits & Releases
 - **Remotes:** Push to `origin` (`shapepolicy/policy-evidence-interface-generic`) **only**. `upstream` points to the original repository with push disabled (`no-push`) and `--no-tags`.
-- **Authorship & Attribution:** Commit under Amogh's git identity (`Amogh Agarwal <224719692+Amogh1181@users.noreply.github.com>`). Every commit an AI agent helped write MUST end with a trailer crediting the agent:
+- **Authorship & Attribution:** Commit under Amogh's git identity (`Amogh Agarwal <224718264+Amogh118@users.noreply.github.com>`). Every commit an AI agent helped write MUST end with a trailer crediting the agent:
   ```text
   Assisted-by: Gemini (Google Antigravity)
   ```
