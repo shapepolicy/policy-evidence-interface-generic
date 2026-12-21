@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Drupal\policy_evidence_interface\Commands;
+namespace Drupal\policy_evidence_interface\Drush\Commands;
 
 use Drupal\policy_evidence_interface\Mcp\McpServerFactory;
+use Drush\Attributes as CLI;
 use Drush\Commands\DrushCommands;
 use Mcp\Server\Transport\StdioTransport;
+use Psr\Container\ContainerInterface;
 
 /**
  * Drush commands for the MCP server over stdio.
  *
- * Runs the official PHP MCP SDK StdioTransport so local MCP clients
- * (Claude Desktop, Cursor, CLI scripts) can connect via:
- *
- *   ddev drush mcp:server
+ * Placed in src/Drush/Commands/ for automatic PSR-4 discovery in Drush 12 and
+ * Drush 13+ (replacing drush.services.yml).
  */
-class McpServerCommands extends DrushCommands {
+final class McpServerCommands extends DrushCommands {
 
   public function __construct(
     protected readonly McpServerFactory $serverFactory,
@@ -25,12 +25,19 @@ class McpServerCommands extends DrushCommands {
   }
 
   /**
-   * Runs the MCP server over stdio (newline-delimited JSON-RPC).
-   *
-   * @command mcp:server
-   * @aliases mcp-server
-   * @description Start the MCP server and listen for JSON-RPC messages on stdin.
+   * Factory method for Drush 12 and Drush 13 container injection.
    */
+  public static function create(ContainerInterface $container): self {
+    return new self(
+      $container->get('policy_evidence_interface.mcp_server_factory'),
+    );
+  }
+
+  /**
+   * Runs the MCP server over stdio (newline-delimited JSON-RPC).
+   */
+  #[CLI\Command(name: 'mcp:server', aliases: ['mcp-server'])]
+  #[CLI\Usage(name: 'drush mcp:server', description: 'Start the MCP server and listen for JSON-RPC messages on stdin.')]
   public function server(): void {
     // Silence any buffered Drupal/Drush output so only valid JSON-RPC frames
     // are written to stdout.

@@ -11,7 +11,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\node\NodeInterface;
-use Drupal\policy_evidence_interface\Commands\McpServerCommands;
+use Drupal\policy_evidence_interface\Drush\Commands\McpServerCommands;
 use Drupal\policy_evidence_interface\Controller\McpServerController;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\taxonomy\Entity\Vocabulary;

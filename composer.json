@@ -6,7 +6,7 @@
     "require": {
         "drupal/simple_oauth": "^6.1",
         "guzzlehttp/psr7": "^2.0",
-        "mcp/sdk": "^0.10",
+        "mcp/sdk": "0.10.0",
         "smalot/pdfparser": "^2.12",
         "symfony/psr-http-message-bridge": "^2.3 || ^7.0"
     }
