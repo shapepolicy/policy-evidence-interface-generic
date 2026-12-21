@@ -15,8 +15,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Adapts a Drupal @McpResource plugin to the official PHP MCP SDK.
  *
- * Isolates plugin failures into ResourceReadException so a broken resource
- * affects only that request and never interrupts the MCP connection.
+ * Isolates both \Throwable plugin errors and Drupal 11 cooperative Fiber
+ * suspensions so resource reads never interrupt the MCP server connection.
  */
 final class DrupalResourceHandler implements ResourceHandlerInterface {
 
@@ -32,7 +32,14 @@ final class DrupalResourceHandler implements ResourceHandlerInterface {
    */
   public function read(string $uri, ClientGateway $gateway): ReadResourceResult {
     try {
-      $content = $this->plugin->read();
+      $fiber = new \Fiber(fn (): mixed => $this->plugin->read());
+      $fiber->start();
+      while (!$fiber->isTerminated()) {
+        if ($fiber->isSuspended()) {
+          $fiber->resume();
+        }
+      }
+      $content = $fiber->getReturn();
     }
     catch (\Throwable $e) {
       $this->logger->error('MCP resource "@uri" failed with @class: @message', [

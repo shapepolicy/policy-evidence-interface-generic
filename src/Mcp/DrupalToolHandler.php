@@ -20,8 +20,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * Adapts a Drupal @McpTool plugin to the official PHP MCP SDK.
  *
  * Enforces OAuth tool scopes, organisation tier rate limits & period quotas,
- * records every invocation in the activity log, and isolates all tool failures
- * (including fatal PHP Errors) to a single MCP tool error result.
+ * records every invocation in the activity log, isolates Drupal 11 cooperative
+ * fibers from the MCP SDK's handler fiber, and catches all \Throwable errors.
  */
 final class DrupalToolHandler implements ToolHandlerInterface {
 
@@ -41,6 +41,40 @@ final class DrupalToolHandler implements ToolHandlerInterface {
    * {@inheritdoc}
    */
   public function execute(array $arguments, ClientGateway $gateway): CallToolResult {
+    return $this->runInIsolatedFiber(fn (): CallToolResult => $this->doExecute($arguments));
+  }
+
+  /**
+   * Runs the tool lifecycle inside an isolated child PHP Fiber.
+   *
+   * Drupal 11's entity storage and cache backends cooperatively call
+   * \Fiber::suspend() when executing inside a Fiber. Driving Drupal work inside
+   * a child Fiber prevents those suspensions from escaping into mcp/sdk's
+   * request-handler Fiber.
+   *
+   * @template T
+   *
+   * @param callable(): T $callback
+   *
+   * @return T
+   */
+  private function runInIsolatedFiber(callable $callback): mixed {
+    $fiber = new \Fiber($callback);
+    $fiber->start();
+    while (!$fiber->isTerminated()) {
+      if ($fiber->isSuspended()) {
+        $fiber->resume();
+      }
+    }
+    return $fiber->getReturn();
+  }
+
+  /**
+   * Executes authorization, rate/quota checks, tool logic, and activity logging.
+   *
+   * @param array<string, mixed> $arguments
+   */
+  private function doExecute(array $arguments): CallToolResult {
     $startTime = microtime(TRUE);
     $request = $this->requestStack->getCurrentRequest();
     $organisation = $this->accessManager
