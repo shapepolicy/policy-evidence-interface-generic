@@ -51,6 +51,7 @@ jobs:
         run: |
           composer create-project "drupal/recommended-project:${{ matrix.drupal }}" "$RUNNER_TEMP/drupal" --no-install
           cd "$RUNNER_TEMP/drupal"
+          rm -f composer.lock
           composer config --no-plugins allow-plugins.symfony/runtime false
           composer config repositories.policy-evidence-interface path "$GITHUB_WORKSPACE"
           composer require "drush/drush:${{ matrix.drush }}" "shapepolicy/policy-evidence-interface:@dev"
