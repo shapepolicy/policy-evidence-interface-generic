@@ -26,6 +26,12 @@ services:
       - '@datetime.time'
       - '@config.factory'
 
+  policy_evidence_interface.dublin_core_normalizer:
+    class: Drupal\policy_evidence_interface\Service\DublinCoreNormalizer
+    arguments:
+      - '@config.factory'
+      - '@file_url_generator'
+
   policy_evidence_interface.mcp_server_factory:
     class: Drupal\policy_evidence_interface\Mcp\McpServerFactory
     arguments:

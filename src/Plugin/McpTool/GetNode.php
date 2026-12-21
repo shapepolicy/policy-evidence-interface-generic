@@ -10,7 +10,7 @@ use Drupal\policy_evidence_interface\Plugin\McpToolBase;
  * @McpTool(
  *   id = "get_node",
  *   tool_name = "get_node",
- *   description = "Retrieve a single published publication or catalogue record by its numeric ID (nid), including its title, summary/body, record type, publication metadata (such as Dublin Core fields), URL, and attached files."
+ *   description = "Retrieve a single published publication or catalogue record by its numeric ID (nid), including standardized Dublin Core metadata (dc.title, dc.creator, dc.publisher, dc.date, dc.subject, dc.type, dc.rights, dc.identifier, etc.), a formatted citation, accessible attachments, summary/body, and canonical URL."
  * )
  */
 class GetNode extends McpToolBase {
@@ -82,19 +82,30 @@ class GetNode extends McpToolBase {
       }
     }
 
+    $canonicalUrl = $node->toUrl('canonical', ['absolute' => TRUE])->toString();
+
+    /** @var \Drupal\policy_evidence_interface\Service\DublinCoreNormalizer $normalizer */
+    $normalizer = \Drupal::service('policy_evidence_interface.dublin_core_normalizer');
+    $dublinCore = $normalizer->normalize($node);
+    $attachments = $normalizer->extractAttachments($node);
+    $citation = $normalizer->formatCitation($dublinCore, $canonicalUrl);
+
     return [
-      'nid'     => (int) $node->id(),
-      'title'   => $node->label(),
-      'type'    => $node->bundle(),
-      'status'  => $node->isPublished(),
-      'author'  => $node->getOwner()->getAccountName(),
-      'url'     => $node->toUrl('canonical', ['absolute' => TRUE])->toString(),
-      'created' => date('c', $node->getCreatedTime()),
-      'changed' => date('c', $node->getChangedTime()),
-      'body'    => $node->hasField('body') && !$node->get('body')->isEmpty()
-                    ? strip_tags($node->get('body')->value)
-                    : NULL,
-      'fields'  => $fields,
+      'nid'         => (int) $node->id(),
+      'title'       => $node->label(),
+      'type'        => $node->bundle(),
+      'status'      => $node->isPublished(),
+      'author'      => $node->getOwner()->getAccountName(),
+      'url'         => $canonicalUrl,
+      'created'     => date('c', $node->getCreatedTime()),
+      'changed'     => date('c', $node->getChangedTime()),
+      'body'        => $node->hasField('body') && !$node->get('body')->isEmpty()
+                        ? strip_tags($node->get('body')->value)
+                        : NULL,
+      'dublin_core' => $dublinCore,
+      'citation'    => $citation,
+      'attachments' => $attachments,
+      'fields'      => $fields,
     ];
   }
 

@@ -8,6 +8,24 @@ rate_limit:
     limit: 0
     window_seconds: 60
 
-
-access_control_tags: 
+access_control_tags:
   disallow_tag_ids: []
+
+dublin_core:
+  repository_name: ''
+  field_map:
+    creator: 'field_dc_creator, field_authors, field_author'
+    subject: 'field_dc_subject, field_subjects, field_tags'
+    description: 'field_dc_description, field_summary, body'
+    publisher: 'field_dc_publisher, field_publisher'
+    contributor: 'field_dc_contributor, field_contributors'
+    date: 'field_dc_date, field_publication_date, field_date'
+    type: 'field_dc_type, field_resource_type'
+    format: 'field_dc_format, field_format'
+    identifier: 'field_dc_identifier, field_identifiers, field_doi'
+    source: 'field_dc_source, field_source_url'
+    language: 'field_dc_language, field_language'
+    relation: 'field_dc_relation, field_relation'
+    coverage: 'field_dc_coverage, field_jurisdiction'
+    rights: 'field_dc_rights, field_licence, field_license'
+    provenance: 'field_dc_provenance, field_provenance'

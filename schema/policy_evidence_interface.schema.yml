@@ -13,6 +13,73 @@ policy_evidence_interface.settings:
       type: string
       label: 'Path to PDF'
 
+    access_control_tags:
+      type: mapping
+      label: 'Access control tags'
+      mapping:
+        disallow_tag_ids:
+          type: sequence
+          label: 'Disallowed taxonomy term IDs'
+          sequence:
+            type: integer
+
+    dublin_core:
+      type: mapping
+      label: 'Dublin Core metadata mapping settings'
+      mapping:
+        repository_name:
+          type: string
+          label: 'Repository display name for citations'
+        field_map:
+          type: mapping
+          label: 'Dublin Core field mappings'
+          mapping:
+            creator:
+              type: string
+              label: 'dc.creator field candidates'
+            subject:
+              type: string
+              label: 'dc.subject field candidates'
+            description:
+              type: string
+              label: 'dc.description field candidates'
+            publisher:
+              type: string
+              label: 'dc.publisher field candidates'
+            contributor:
+              type: string
+              label: 'dc.contributor field candidates'
+            date:
+              type: string
+              label: 'dc.date field candidates'
+            type:
+              type: string
+              label: 'dc.type field candidates'
+            format:
+              type: string
+              label: 'dc.format field candidates'
+            identifier:
+              type: string
+              label: 'dc.identifier field candidates'
+            source:
+              type: string
+              label: 'dc.source field candidates'
+            language:
+              type: string
+              label: 'dc.language field candidates'
+            relation:
+              type: string
+              label: 'dc.relation field candidates'
+            coverage:
+              type: string
+              label: 'dc.coverage field candidates'
+            rights:
+              type: string
+              label: 'dc.rights field candidates'
+            provenance:
+              type: string
+              label: 'dc.provenance field candidates'
+
     rate_limit:
       type: mapping
       label: 'Rate limit settings'

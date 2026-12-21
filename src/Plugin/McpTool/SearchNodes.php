@@ -10,7 +10,7 @@ use Drupal\policy_evidence_interface\Plugin\McpToolBase;
  * @McpTool(
  *   id = "search_nodes",
  *   tool_name = "search_nodes",
- *   description = "Search published publications and catalogue records by title keyword, optionally filtered by record type (such as 'publication'). Returns matching record IDs (nid), titles, types, canonical URLs, and timestamps."
+ *   description = "Search published publications and catalogue records by title keyword, optionally filtered by record type (such as 'publication'). Returns matching record IDs (nid), titles, Dublin Core summary metadata (dc.creator, dc.publisher, dc.date, dc.subject, dc.type), formatted citations, canonical URLs, and timestamps."
  * )
  */
 class SearchNodes extends McpToolBase {
@@ -82,15 +82,30 @@ class SearchNodes extends McpToolBase {
     $nids  = $query->execute();
     $nodes = $storage->loadMultiple($nids);
 
+    /** @var \Drupal\policy_evidence_interface\Service\DublinCoreNormalizer $normalizer */
+    $normalizer = \Drupal::service('policy_evidence_interface.dublin_core_normalizer');
+
     $results = [];
     foreach ($nodes as $node) {
+      $canonicalUrl = $node->toUrl('canonical', ['absolute' => TRUE])->toString();
+      $dc = $normalizer->normalize($node);
+
       $results[] = [
-        'nid'          => (int) $node->id(),
-        'title'        => $node->label(),
-        'type'         => $node->bundle(),
-        'url'          => $node->toUrl('canonical', ['absolute' => TRUE])->toString(),
-        'created'      => date('c', $node->getCreatedTime()),
-        'changed'      => date('c', $node->getChangedTime()),
+        'nid'         => (int) $node->id(),
+        'title'       => $node->label(),
+        'type'        => $node->bundle(),
+        'url'         => $canonicalUrl,
+        'created'     => date('c', $node->getCreatedTime()),
+        'changed'     => date('c', $node->getChangedTime()),
+        'dublin_core' => [
+          'dc.creator'   => $dc['dc.creator'],
+          'dc.publisher' => $dc['dc.publisher'],
+          'dc.date'      => $dc['dc.date'],
+          'dc.subject'   => $dc['dc.subject'],
+          'dc.type'      => $dc['dc.type'],
+          'dc.rights'    => $dc['dc.rights'],
+        ],
+        'citation'    => $normalizer->formatCitation($dc, $canonicalUrl),
       ];
     }
 
