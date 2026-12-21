@@ -5,12 +5,12 @@ namespace Drupal\policy_evidence_interface\Plugin\McpTool;
 use Drupal\policy_evidence_interface\Plugin\McpToolBase;
 
 /**
- * Fetches a single Drupal node by its ID.
+ * Fetches a single published publication or content record by its ID.
  *
  * @McpTool(
  *   id = "get_node",
  *   tool_name = "get_node",
- *   description = "Fetch the full details of a single published Drupal node by its numeric node ID (nid), including title, body, content type, author, and field values."
+ *   description = "Retrieve a single published publication or catalogue record by its numeric ID (nid), including its title, summary/body, record type, publication metadata (such as Dublin Core fields), URL, and attached files."
  * )
  */
 class GetNode extends McpToolBase {
@@ -24,7 +24,7 @@ class GetNode extends McpToolBase {
       'properties' => [
         'nid' => [
           'type'        => 'integer',
-          'description' => 'The numeric node ID (nid) to fetch.',
+          'description' => 'The numeric record ID (nid) of the publication to retrieve.',
         ],
       ],
       'required' => ['nid'],
@@ -56,18 +56,17 @@ class GetNode extends McpToolBase {
       return ['error' => "Node {$nid} is not accessible."];
     }
 
-    // is dissallowed taxonimy tag check
-    $terms = $node->get('field_tags')->referencedEntities();
-    // Load the configuration object based on the YAML filename
+    // Disallowed taxonomy tag check (safe when field_tags is absent or config is empty).
     $config = \Drupal::config('policy_evidence_interface.settings');
-    // Traverse into the nested array directly using dot notation
     $disallow_tag_ids = $config->get('access_control_tags.disallow_tag_ids');
-    foreach ($terms as $term) {
-      $term_id = $term->id();
-      $term_name = $term->label();
-      // Check if the current term ID exists in your other list
-      if (in_array($term_id, $disallow_tag_ids)) {
-        return ['error' => "Node {$nid} is not allowed to be read due to containing tag: {$term_name}."];
+    if (is_array($disallow_tag_ids) && !empty($disallow_tag_ids) && $node->hasField('field_tags')) {
+      $terms = $node->get('field_tags')->referencedEntities();
+      foreach ($terms as $term) {
+        $term_id = $term->id();
+        $term_name = $term->label();
+        if (in_array($term_id, $disallow_tag_ids)) {
+          return ['error' => "Node {$nid} is not allowed to be read due to containing tag: {$term_name}."];
+        }
       }
     }
 

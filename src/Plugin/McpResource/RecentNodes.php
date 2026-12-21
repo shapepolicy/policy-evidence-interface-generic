@@ -5,13 +5,13 @@ namespace Drupal\policy_evidence_interface\Plugin\McpResource;
 use Drupal\policy_evidence_interface\Plugin\McpResourceBase;
 
 /**
- * Exposes the 20 most recently updated nodes as an MCP resource.
+ * Exposes the 20 most recently updated published records as an MCP resource.
  *
  * @McpResource(
  *   id = "recent_nodes",
  *   uri = "drupal://recent-nodes",
- *   name = "Recent Nodes",
- *   description = "The 20 most recently updated published nodes on this Drupal site, including nid, title, type, URL, and dates.",
+ *   name = "Recent Publications",
+ *   description = "The 20 most recently updated published publications and records in this repository, including ID (nid), title, type, URL, and timestamps.",
  *   mimeType = "application/json"
  * )
  */

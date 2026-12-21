@@ -29,11 +29,11 @@ policy_evidence_interface.endpoint:
     _title: 'MCP Server'
   requirements:
     _permission: 'access mcp server'
-  methods: [GET, POST, OPTIONS]
+  methods: [GET, POST, DELETE, OPTIONS]
   options:
     no_cache: TRUE
     _auth: ['oauth2'] # Enables Simple OAuth authentication middleware
-    
+
 # Standard RFC 9728 Protected Resource Metadata Endpoint
 policy_evidence_interface.resource_metadata_base:
   path: '/.well-known/oauth-protected-resource'
@@ -48,7 +48,6 @@ policy_evidence_interface.resource_metadata:
   defaults:
     _controller: '\Drupal\policy_evidence_interface\Controller\McpServerController::getResourceMetadata'
   requirements:
-    #_permission: 'access mcp server'
     _permission: 'access mcp server'
 
 # OAuth Server Metadata Endpoint

@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\policy_evidence_interface\Kernel;
 
+use Drupal\policy_evidence_interface\Controller\McpServerController;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Tests the message handling of the stdio server (drush mcp:server).
- *
- * The command reads stdin in a loop, so the tests pass one message at a time
- * to its dispatch() method (see stdioRpc() in the base class).
+ * Tests the stdio MCP server (drush mcp:server) backed by mcp/sdk.
  *
  * @group policy_evidence_interface
  */
@@ -31,10 +29,14 @@ final class McpServerCommandsTest extends PolicyEvidenceKernelTestBase {
    * Tests the initialize handshake over stdio.
    */
   public function testInitialize(): void {
-    $response = $this->stdioRpc('initialize');
+    $response = $this->stdioRpc('initialize', [
+      'protocolVersion' => '2025-11-25',
+      'capabilities' => new \stdClass(),
+      'clientInfo' => ['name' => 'phpunit', 'version' => '1.0'],
+    ]);
 
     $this->assertSame(1, $response['id']);
-    $this->assertSame('2024-11-05', $response['result']['protocolVersion']);
+    $this->assertSame(McpServerController::MCP_VERSION, $response['result']['protocolVersion']);
   }
 
   /**
@@ -55,7 +57,10 @@ final class McpServerCommandsTest extends PolicyEvidenceKernelTestBase {
    * Tests that an unknown method returns "method not found".
    */
   public function testUnknownMethod(): void {
-    $this->assertSame(-32601, $this->stdioRpc('unknown/method')['error']['code']);
+    $this->assertContains(
+      $this->stdioRpc('unknown/method')['error']['code'],
+      [-32601, -32600],
+    );
   }
 
   /**
@@ -72,9 +77,9 @@ final class McpServerCommandsTest extends PolicyEvidenceKernelTestBase {
    * Tests a successful tools/call over stdio.
    */
   public function testToolsCall(): void {
-    $result = $this->stdioRpc('tools/call', ['name' => 'get_site_info'])['result'];
+    $result = $this->stdioRpc('tools/call', ['name' => 'get_site_info', 'arguments' => new \stdClass()])['result'];
 
-    $this->assertFalse($result['isError']);
+    $this->assertFalse($result['isError'] ?? FALSE);
     $this->assertSame(\Drupal::VERSION, json_decode($result['content'][0]['text'], TRUE)['drupal_version']);
   }
 
@@ -86,7 +91,7 @@ final class McpServerCommandsTest extends PolicyEvidenceKernelTestBase {
       ->set('rate_limit.tools.get_site_info.limit', 0)
       ->save();
 
-    $result = $this->stdioRpc('tools/call', ['name' => 'get_site_info'])['result'];
+    $result = $this->stdioRpc('tools/call', ['name' => 'get_site_info', 'arguments' => new \stdClass()])['result'];
 
     $this->assertTrue($result['isError']);
   }

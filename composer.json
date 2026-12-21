@@ -1,10 +1,13 @@
 {
     "name": "shapepolicy/policy-evidence-interface",
-    "description": "Drupal module providing a policy evidence interface.",
+    "description": "Drupal module providing a standards-based Policy Evidence Interface over Model Context Protocol (MCP).",
     "type": "drupal-module",
     "license": "MIT",
     "require": {
         "drupal/simple_oauth": "^6.1",
-        "smalot/pdfparser": "^2.12"
+        "guzzlehttp/psr7": "^2.0",
+        "mcp/sdk": "^0.10",
+        "smalot/pdfparser": "^2.12",
+        "symfony/psr-http-message-bridge": "^2.3 || ^7.0"
     }
 }

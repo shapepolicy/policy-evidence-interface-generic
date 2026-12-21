@@ -5,13 +5,13 @@ namespace Drupal\policy_evidence_interface\Plugin\McpResource;
 use Drupal\policy_evidence_interface\Plugin\McpResourceBase;
 
 /**
- * Exposes the Drupal site configuration as an MCP resource.
+ * Exposes overview metadata about the policy evidence repository as an MCP resource.
  *
  * @McpResource(
  *   id = "site_info",
  *   uri = "drupal://site-info",
- *   name = "Site Information",
- *   description = "General configuration of this Drupal site: name, slogan, admin email, Drupal version, and base URL.",
+ *   name = "Repository Information",
+ *   description = "Overview metadata for this policy evidence repository: site name, slogan, contact email, base URL, and platform version.",
  *   mimeType = "application/json"
  * )
  */

@@ -5,12 +5,12 @@ namespace Drupal\policy_evidence_interface\Plugin\McpTool;
 use Drupal\policy_evidence_interface\Plugin\McpToolBase;
 
 /**
- * Searches Drupal nodes by keyword.
+ * Searches published policy publications and catalogue records by title keyword.
  *
  * @McpTool(
  *   id = "search_nodes",
  *   tool_name = "search_nodes",
- *   description = "Search published Drupal nodes by title keyword, optionally filtered by content type. Returns node ID, title, type, URL, and creation date."
+ *   description = "Search published publications and catalogue records by title keyword, optionally filtered by record type (such as 'publication'). Returns matching record IDs (nid), titles, types, canonical URLs, and timestamps."
  * )
  */
 class SearchNodes extends McpToolBase {
@@ -24,15 +24,15 @@ class SearchNodes extends McpToolBase {
       'properties' => [
         'keyword' => [
           'type'        => 'string',
-          'description' => 'Keyword to search in node titles.',
+          'description' => 'Keyword or phrase to search in publication titles.',
         ],
         'content_type' => [
           'type'        => 'string',
-          'description' => 'Optional. Filter by content type machine name (e.g. "article", "page").',
+          'description' => 'Optional. Filter by record type machine name (e.g. "publication", "article").',
         ],
         'limit' => [
           'type'        => 'integer',
-          'description' => 'Maximum number of results to return (default 10, max 50).',
+          'description' => 'Maximum number of matching records to return (default 10, max 50).',
           'default'     => 10,
         ],
       ],
@@ -62,18 +62,18 @@ class SearchNodes extends McpToolBase {
     if ($content_type) {
       $query->condition('type', $content_type);
     }
-    //doing a pre filter could have done it in post.
+
     $config = \Drupal::config('policy_evidence_interface.settings');
     $disallow_tag_ids = $config->get('access_control_tags.disallow_tag_ids');
-    // Exclude nodes referencing disallowed taxonomy terms.
-    if (!empty($disallow_tag_ids)) {
-      // 1. Find all node IDs that have AT LEAST ONE disallowed tag.
+    $field_storages = \Drupal::service('entity_field.manager')->getFieldStorageDefinitions('node');
+
+    // Exclude nodes referencing disallowed taxonomy terms when field_tags exists.
+    if (is_array($disallow_tag_ids) && !empty($disallow_tag_ids) && isset($field_storages['field_tags'])) {
       $disallowed_nids = $storage->getQuery()
         ->accessCheck(FALSE)
         ->condition('field_tags.target_id', $disallow_tag_ids, 'IN')
         ->execute();
 
-      // 2. Exclude those node IDs from the main search.
       if (!empty($disallowed_nids)) {
         $query->condition('nid', $disallowed_nids, 'NOT IN');
       }

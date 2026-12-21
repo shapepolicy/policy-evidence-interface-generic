@@ -74,7 +74,7 @@ final class ModuleInstallTest extends KernelTestBase {
     $route = \Drupal::service('router.route_provider')->getRouteByName('policy_evidence_interface.endpoint');
 
     $this->assertSame('/_mcp', $route->getPath());
-    $this->assertEqualsCanonicalizing(['GET', 'POST', 'OPTIONS'], $route->getMethods());
+    $this->assertEqualsCanonicalizing(['GET', 'POST', 'DELETE', 'OPTIONS'], $route->getMethods());
     $this->assertSame('access mcp server', $route->getRequirement('_permission'));
     $this->assertSame(['oauth2'], $route->getOption('_auth'));
   }

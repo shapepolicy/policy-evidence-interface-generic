@@ -1,4 +1,8 @@
 services:
+  logger.channel.policy_evidence_interface:
+    parent: logger.channel_base
+    arguments: ['policy_evidence_interface']
+
   policy_evidence_interface.tool_manager:
     class: Drupal\policy_evidence_interface\McpToolManager
     arguments: ['@plugin.manager.policy_evidence_interface.tool']
@@ -14,10 +18,20 @@ services:
   plugin.manager.policy_evidence_interface.resource:
     class: Drupal\policy_evidence_interface\Plugin\McpResourcePluginManager
     parent: default_plugin_manager
-  
+
   policy_evidence_interface.rate_limiter:
     class: Drupal\policy_evidence_interface\Service\McpRateLimiter
     arguments:
       - '@cache.default'
       - '@datetime.time'
       - '@config.factory'
+
+  policy_evidence_interface.mcp_server_factory:
+    class: Drupal\policy_evidence_interface\Mcp\McpServerFactory
+    arguments:
+      - '@plugin.manager.policy_evidence_interface.tool'
+      - '@plugin.manager.policy_evidence_interface.resource'
+      - '@policy_evidence_interface.rate_limiter'
+      - '@logger.channel.policy_evidence_interface'
+      - '@current_user'
+      - '@request_stack'

@@ -242,12 +242,18 @@ abstract class PolicyEvidenceKernelTestBase extends KernelTestBase {
 
   /**
    * Sends a raw request body to the HTTP endpoint controller.
-   *
-   * The request is made the current request, as it is for a real HTTP call,
-   * because the controller reads some values from \Drupal::request().
    */
-  protected function sendHttp(string $method, string $body = '', string $url = 'http://localhost/_mcp'): Response {
-    $request = Request::create($url, $method, [], [], [], ['CONTENT_TYPE' => 'application/json'], $body);
+  protected function sendHttp(
+    string $method,
+    string $body = '',
+    string $url = 'http://localhost/_mcp',
+    array $extraServer = [],
+  ): Response {
+    $server = $extraServer + [
+      'CONTENT_TYPE' => 'application/json',
+      'HTTP_ACCEPT' => 'application/json, text/event-stream',
+    ];
+    $request = Request::create($url, $method, [], [], [], $server, $body);
     $request_stack = $this->container->get('request_stack');
     $request_stack->push($request);
     try {
@@ -261,38 +267,96 @@ abstract class PolicyEvidenceKernelTestBase extends KernelTestBase {
   /**
    * Sends one JSON-RPC message over HTTP and returns the decoded response.
    */
-  protected function httpRpc(string $method, array $params = []): array {
-    $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params]);
-    return json_decode($this->sendHttp('POST', $body)->getContent(), TRUE);
+  protected function httpRpc(string $method, array $params = [], array $extraServer = []): array {
+    $payload = ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method];
+    if ($params !== []) {
+      $payload['params'] = $params;
+    }
+    $body = json_encode($payload);
+    return json_decode($this->sendHttp('POST', $body, 'http://localhost/_mcp', $extraServer)->getContent(), TRUE);
   }
 
   /**
-   * Sends one JSON-RPC message through the stdio command (drush mcp:server).
+   * Sends one JSON-RPC message through the real stdio transport (drush mcp:server).
    *
-   * The command reads stdin in a loop, so this calls its dispatch() method
-   * directly. A NULL $method or $id leaves that key out of the message.
-   * Returns NULL when the command sends no response.
+   * When testing non-initialize methods, performs the MCP initialize handshake
+   * first on the same stdio stream so the real SDK lifecycle is exercised.
    */
   protected function stdioRpc(?string $method, array $params = [], ?int $id = 1): ?array {
-    $commands = new class(
-      $this->container->get('plugin.manager.policy_evidence_interface.tool'),
-      $this->container->get('plugin.manager.policy_evidence_interface.resource'),
-      $this->container->get('policy_evidence_interface.rate_limiter'),
-    ) extends McpServerCommands {
-
-      /**
-       * Makes the protected dispatch() callable from tests.
-       */
-      public function dispatchForTest(array $message): ?array {
-        return $this->dispatch($message);
-      }
-
-    };
-    $message = array_filter(
-      ['jsonrpc' => '2.0', 'id' => $id, 'method' => $method, 'params' => $params],
-      fn ($value) => $value !== NULL,
+    $commands = new McpServerCommands(
+      $this->container->get('policy_evidence_interface.mcp_server_factory'),
     );
-    return $commands->dispatchForTest($message);
+
+    $lines = [];
+    $needsHandshake = $method !== NULL && $method !== 'initialize' && $method !== 'notifications/initialized';
+    if ($needsHandshake) {
+      $lines[] = json_encode([
+        'jsonrpc' => '2.0',
+        'id' => 9999,
+        'method' => 'initialize',
+        'params' => [
+          'protocolVersion' => '2025-11-25',
+          'capabilities' => new \stdClass(),
+          'clientInfo' => ['name' => 'phpunit', 'version' => '1.0'],
+        ],
+      ]);
+      $lines[] = json_encode([
+        'jsonrpc' => '2.0',
+        'method' => 'notifications/initialized',
+      ]);
+    }
+
+    $message = ['jsonrpc' => '2.0'];
+    if ($id !== NULL) {
+      $message['id'] = $id;
+    }
+    if ($method !== NULL) {
+      $message['method'] = $method;
+    }
+    if ($params !== []) {
+      $message['params'] = $params;
+    }
+    $lines[] = json_encode($message);
+
+    $in = fopen('php://memory', 'r+');
+    $outFile = tempnam(sys_get_temp_dir(), 'pei_stdio_');
+    $out = fopen($outFile, 'w+');
+    fwrite($in, implode("\n", $lines) . "\n");
+    rewind($in);
+
+    try {
+      $commands->runWithStreams($in, $out);
+      $raw = trim((string) file_get_contents($outFile));
+    }
+    finally {
+      if (is_resource($in)) {
+        fclose($in);
+      }
+      if (is_resource($out)) {
+        fclose($out);
+      }
+      @unlink($outFile);
+    }
+
+    if ($raw === '') {
+      return NULL;
+    }
+
+    $responses = array_map(
+      fn (string $line): array => json_decode($line, TRUE),
+      array_filter(explode("\n", $raw), fn (string $line): bool => trim($line) !== ''),
+    );
+
+    if ($needsHandshake) {
+      // Drop the initialize response (id 9999) and return the target response.
+      $filtered = array_values(array_filter(
+        $responses,
+        fn (array $resp): bool => ($resp['id'] ?? NULL) !== 9999,
+      ));
+      return $filtered[0] ?? NULL;
+    }
+
+    return $responses[0] ?? NULL;
   }
 
 }

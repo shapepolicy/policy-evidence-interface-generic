@@ -5,12 +5,12 @@ namespace Drupal\policy_evidence_interface\Plugin\McpTool;
 use Drupal\policy_evidence_interface\Plugin\McpToolBase;
 
 /**
- * Lists all content types defined on the site.
+ * Lists all publication and content types defined in the repository.
  *
  * @McpTool(
  *   id = "list_content_types",
  *   tool_name = "list_content_types",
- *   description = "Returns all content types (node bundles) configured on this Drupal site, including their machine name, label, and description."
+ *   description = "List all publication and record types available in this policy evidence repository, including their machine name, label, and description. Use this to discover valid content_type filters for search_nodes."
  * )
  */
 class ListContentTypes extends McpToolBase {

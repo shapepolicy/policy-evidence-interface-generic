@@ -2,8 +2,6 @@ services:
   policy_evidence_interface.commands:
     class: Drupal\policy_evidence_interface\Commands\McpServerCommands
     arguments:
-      - '@plugin.manager.policy_evidence_interface.tool'
-      - '@plugin.manager.policy_evidence_interface.resource'
-      - '@policy_evidence_interface.rate_limiter'
+      - '@policy_evidence_interface.mcp_server_factory'
     tags:
       - { name: drush.command }

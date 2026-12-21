@@ -5,13 +5,13 @@ namespace Drupal\policy_evidence_interface\Plugin\McpResource;
 use Drupal\policy_evidence_interface\Plugin\McpResourceBase;
 
 /**
- * Exposes all content types as an MCP resource.
+ * Exposes all publication and record types as an MCP resource.
  *
  * @McpResource(
  *   id = "content_types",
  *   uri = "drupal://content-types",
- *   name = "Content Types",
- *   description = "A list of all node content types (bundles) configured on this Drupal site.",
+ *   name = "Publication & Record Types",
+ *   description = "List of all publication and catalogue record types configured in this policy evidence repository.",
  *   mimeType = "application/json"
  * )
  */

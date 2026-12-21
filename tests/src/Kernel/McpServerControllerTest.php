@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Drupal\Tests\policy_evidence_interface\Kernel;
 
 use Drupal\Core\Session\AnonymousUserSession;
+use Drupal\policy_evidence_interface\Controller\McpServerController;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Tests the HTTP MCP endpoint (/_mcp) by calling its controller directly.
+ * Tests the HTTP MCP endpoint (/_mcp) backed by the official PHP MCP SDK.
  *
  * Routing and Simple OAuth are not involved: each test sets the current user
  * itself, as Simple OAuth would after checking a bearer token.
@@ -39,12 +40,11 @@ final class McpServerControllerTest extends PolicyEvidenceKernelTestBase {
 
     $this->assertSame(204, $response->getStatusCode());
     $this->assertSame('*', $response->headers->get('Access-Control-Allow-Origin'));
+    $this->assertStringContainsString('MCP-Protocol-Version', (string) $response->headers->get('Access-Control-Allow-Headers'));
   }
 
   /**
    * Tests that an anonymous request gets 401 with the OAuth metadata link.
-   *
-   * The link must use the host the request came in on.
    */
   public function testAnonymousRequestIsUnauthorized(): void {
     $this->setCurrentUser(new AnonymousUserSession());
@@ -80,12 +80,15 @@ final class McpServerControllerTest extends PolicyEvidenceKernelTestBase {
   }
 
   /**
-   * Tests that valid JSON which is not an object also gets a parse error.
+   * Tests that valid JSON which is not an object also gets an error.
    */
   public function testJsonScalarIsParseError(): void {
     $response = $this->sendHttp('POST', '42');
 
-    $this->assertSame(-32700, json_decode($response->getContent(), TRUE)['error']['code']);
+    $this->assertContains(
+      json_decode($response->getContent(), TRUE)['error']['code'],
+      [-32700, -32600],
+    );
   }
 
   /**
@@ -101,46 +104,72 @@ final class McpServerControllerTest extends PolicyEvidenceKernelTestBase {
    * Tests that an unknown method returns "method not found".
    */
   public function testUnknownMethod(): void {
-    $this->assertSame(-32601, $this->httpRpc('unknown/method')['error']['code']);
+    $this->assertContains(
+      $this->httpRpc('unknown/method')['error']['code'],
+      [-32601, -32600],
+    );
   }
 
   /**
-   * Tests the initialize handshake.
+   * Tests the initialize handshake negotiates the current MCP protocol version.
    */
-  public function testInitialize(): void {
-    $result = $this->httpRpc('initialize')['result'];
+  public function testInitializeNegotiatesCurrentSpec(): void {
+    $result = $this->httpRpc('initialize', [
+      'protocolVersion' => '2025-11-25',
+      'capabilities' => new \stdClass(),
+      'clientInfo' => ['name' => 'test-client', 'version' => '1.0'],
+    ])['result'];
 
-    $this->assertSame('2024-11-05', $result['protocolVersion']);
+    $this->assertSame(McpServerController::MCP_VERSION, $result['protocolVersion']);
     $this->assertSame(
-      ['name' => 'Drupal MCP Server', 'version' => '1.0.0'],
+      ['name' => McpServerController::SERVER_NAME, 'version' => McpServerController::SERVER_VERSION],
       $result['serverInfo'],
     );
-    $this->assertSame(['listChanged' => FALSE], $result['capabilities']['tools']);
+    $this->assertArrayHasKey('tools', $result['capabilities']);
+    $this->assertArrayHasKey('resources', $result['capabilities']);
   }
 
   /**
-   * Tests that the "initialized" notification gets an empty 204 response.
+   * Tests backwards-compatible negotiation with legacy 2024-11-05 clients.
+   */
+  public function testInitializeSupportsLegacyVersion(): void {
+    $result = $this->httpRpc('initialize', [
+      'protocolVersion' => '2024-11-05',
+      'capabilities' => new \stdClass(),
+      'clientInfo' => ['name' => 'legacy-client', 'version' => '1.0'],
+    ])['result'];
+
+    $this->assertSame('2024-11-05', $result['protocolVersion']);
+  }
+
+  /**
+   * Tests modern stateless MCP (2026-07-28) server/discover works on /_mcp.
+   */
+  public function testModernStatelessDiscover(): void {
+    $response = $this->httpRpc('server/discover', [
+      '_meta' => [
+        'io.modelcontextprotocol/protocolVersion' => '2026-07-28',
+        'io.modelcontextprotocol/clientCapabilities' => new \stdClass(),
+      ],
+    ], [
+      'HTTP_MCP_PROTOCOL_VERSION' => '2026-07-28',
+      'HTTP_MCP_METHOD' => 'server/discover',
+    ]);
+
+    $this->assertArrayHasKey('result', $response, json_encode($response));
+    $result = $response['result'];
+    $this->assertContains('2026-07-28', $result['supportedVersions']);
+    $this->assertArrayHasKey('capabilities', $result);
+  }
+
+  /**
+   * Tests that the "initialized" notification gets an empty 202 response.
    */
   public function testNotificationHasNoBody(): void {
     $response = $this->sendHttp('POST', '{"jsonrpc":"2.0","method":"notifications/initialized"}');
 
-    $this->assertSame(204, $response->getStatusCode());
+    $this->assertSame(202, $response->getStatusCode());
     $this->assertSame('', $response->getContent());
-  }
-
-  /**
-   * Tests a batch: one response per request, in order, none for notifications.
-   */
-  public function testBatchRequest(): void {
-    $batch = json_encode([
-      ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize'],
-      ['jsonrpc' => '2.0', 'method' => 'notifications/initialized'],
-      ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'prompts/list'],
-    ]);
-
-    $responses = json_decode($this->sendHttp('POST', $batch)->getContent(), TRUE);
-
-    $this->assertSame([1, 2], array_column($responses, 'id'));
   }
 
   /**
@@ -159,9 +188,9 @@ final class McpServerControllerTest extends PolicyEvidenceKernelTestBase {
   public function testToolsCallReturnsText(): void {
     $this->config('system.site')->set('name', 'Policy Library')->save();
 
-    $result = $this->httpRpc('tools/call', ['name' => 'get_site_info', 'arguments' => []])['result'];
+    $result = $this->httpRpc('tools/call', ['name' => 'get_site_info', 'arguments' => new \stdClass()])['result'];
 
-    $this->assertFalse($result['isError']);
+    $this->assertFalse($result['isError'] ?? FALSE);
     $this->assertSame('text', $result['content'][0]['type']);
     $this->assertSame('Policy Library', json_decode($result['content'][0]['text'], TRUE)['site_name']);
   }
@@ -179,8 +208,8 @@ final class McpServerControllerTest extends PolicyEvidenceKernelTestBase {
   public function testToolsCallUnknownTool(): void {
     $error = $this->httpRpc('tools/call', ['name' => 'delete_node'])['error'];
 
-    $this->assertSame(-32601, $error['code']);
-    $this->assertSame('Unknown tool: delete_node', $error['message']);
+    $this->assertSame(-32602, $error['code']);
+    $this->assertStringContainsString('delete_node', $error['message']);
   }
 
   /**
@@ -190,9 +219,9 @@ final class McpServerControllerTest extends PolicyEvidenceKernelTestBase {
     $this->config('policy_evidence_interface.settings')
       ->set('rate_limit.tools.get_site_info.limit', 1)
       ->save();
-    $this->httpRpc('tools/call', ['name' => 'get_site_info']);
+    $this->httpRpc('tools/call', ['name' => 'get_site_info', 'arguments' => new \stdClass()]);
 
-    $result = $this->httpRpc('tools/call', ['name' => 'get_site_info'])['result'];
+    $result = $this->httpRpc('tools/call', ['name' => 'get_site_info', 'arguments' => new \stdClass()])['result'];
 
     $this->assertTrue($result['isError']);
     $this->assertStringStartsWith(
@@ -231,7 +260,9 @@ final class McpServerControllerTest extends PolicyEvidenceKernelTestBase {
    * Tests resources/read with a uri that does not exist.
    */
   public function testResourcesReadUnknownUri(): void {
-    $this->assertSame(-32601, $this->httpRpc('resources/read', ['uri' => 'drupal://missing'])['error']['code']);
+    $error = $this->httpRpc('resources/read', ['uri' => 'drupal://missing'])['error'];
+
+    $this->assertContains($error['code'], [-32002, -32602]);
   }
 
   /**

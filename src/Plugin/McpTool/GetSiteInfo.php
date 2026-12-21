@@ -5,12 +5,12 @@ namespace Drupal\policy_evidence_interface\Plugin\McpTool;
 use Drupal\policy_evidence_interface\Plugin\McpToolBase;
 
 /**
- * Returns basic information about the Drupal site.
+ * Returns general metadata about the policy evidence repository site.
  *
  * @McpTool(
  *   id = "get_site_info",
  *   tool_name = "get_site_info",
- *   description = "Returns general information about this Drupal site including name, slogan, Drupal version, and base URL."
+ *   description = "Retrieve overview metadata about this policy evidence repository, including repository name, slogan, base URL, language, and platform version."
  * )
  */
 class GetSiteInfo extends McpToolBase {
@@ -34,11 +34,11 @@ class GetSiteInfo extends McpToolBase {
     $base_url = \Drupal::request()->getSchemeAndHttpHost();
 
     return [
-      'site_name'      => $config->get('name') ?? '',
-      'slogan'         => $config->get('slogan') ?? '',
-      'mail'           => $config->get('mail') ?? '',
-      'base_url'       => $base_url,
-      'drupal_version' => \Drupal::VERSION,
+      'site_name'        => $config->get('name') ?? '',
+      'slogan'           => $config->get('slogan') ?? '',
+      'mail'             => $config->get('mail') ?? '',
+      'base_url'         => $base_url,
+      'drupal_version'   => \Drupal::VERSION,
       'default_langcode' => $config->get('default_langcode') ?? 'en',
     ];
   }
