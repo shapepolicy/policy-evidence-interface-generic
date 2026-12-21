@@ -47,12 +47,22 @@ class ContentAccessPolicy {
       return "Node {$nid} is not available via the Policy Evidence Interface.";
     }
 
-    // 2. Disallowed taxonomy term IDs (checked on field_tags when present).
+    // 2. Disallowed taxonomy term IDs (checked across taxonomy reference fields).
     $disallowTagIds = $config->get('access_control_tags.disallow_tag_ids');
-    if (is_array($disallowTagIds) && !empty($disallowTagIds) && $node->hasField('field_tags')) {
-      foreach ($node->get('field_tags')->referencedEntities() as $term) {
-        if (in_array($term->id(), $disallowTagIds)) {
-          return "Node {$nid} is not allowed to be read due to containing tag: {$term->label()}.";
+    if (is_array($disallowTagIds) && !empty($disallowTagIds)) {
+      foreach ($node->getFieldDefinitions() as $fieldName => $definition) {
+        if (
+          $definition->getType() !== 'entity_reference' ||
+          $definition->getSetting('target_type') !== 'taxonomy_term' ||
+          !$node->hasField($fieldName) ||
+          $node->get($fieldName)->isEmpty()
+        ) {
+          continue;
+        }
+        foreach ($node->get($fieldName)->referencedEntities() as $term) {
+          if (in_array($term->id(), $disallowTagIds)) {
+            return "Node {$nid} is not allowed to be read due to containing tag: {$term->label()}.";
+          }
         }
       }
     }

@@ -62,3 +62,24 @@ services:
       - '@request_stack'
       - '@policy_evidence_interface.access_manager'
       - '@policy_evidence_interface.activity_logger'
+
+  policy_evidence_interface.pdf_reader:
+    class: Drupal\policy_evidence_interface\Service\PdfReaderService
+    arguments:
+      - '@entity_type.manager'
+      - '@file_system'
+      - '@cache.default'
+      - '@policy_evidence_interface.content_access_policy'
+
+  policy_evidence_interface.evidence_search:
+    class: Drupal\policy_evidence_interface\Service\EvidenceSearchService
+    arguments:
+      - '@entity_type.manager'
+      - '@policy_evidence_interface.content_access_policy'
+      - '@policy_evidence_interface.dublin_core_normalizer'
+
+  policy_evidence_interface.dublin_core_writer:
+    class: Drupal\policy_evidence_interface\Service\DublinCoreMetadataWriter
+    arguments:
+      - '@entity_type.manager'
+      - '@policy_evidence_interface.dublin_core_normalizer'

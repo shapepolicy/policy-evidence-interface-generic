@@ -7,6 +7,7 @@ namespace Drupal\policy_evidence_interface\Service;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\File\FileUrlGeneratorInterface;
+use Drupal\Core\Session\AccountInterface;
 use Drupal\file\FileInterface;
 use Drupal\node\NodeInterface;
 
@@ -125,7 +126,7 @@ class DublinCoreNormalizer {
    *
    * @return list<array<string, mixed>>
    */
-  public function extractAttachments(NodeInterface $node): array {
+  public function extractAttachments(NodeInterface $node, ?AccountInterface $account = NULL): array {
     $attachments = [];
 
     foreach ($node->getFieldDefinitions() as $fieldName => $definition) {
@@ -137,7 +138,7 @@ class DublinCoreNormalizer {
         if (!$entity instanceof FileInterface) {
           continue;
         }
-        if (!$entity->access('download')) {
+        if (!$entity->access('download', $account)) {
           continue;
         }
 
@@ -227,6 +228,27 @@ class DublinCoreNormalizer {
     }
 
     return trim((string) ($this->configFactory->get('system.site')->get('name') ?? ''));
+  }
+
+  /**
+   * Resolves the first existing Drupal field machine name for a Dublin Core term.
+   *
+   * Follows the administrator's explicit field mapping when configured; only
+   * uses DEFAULT_FIELD_MAP candidates when no explicit mapping is set.
+   */
+  public function resolveFieldName(NodeInterface $node, string $dcTerm): ?string {
+    $fieldMap = $this->getFieldMap();
+    if (!isset($fieldMap[$dcTerm])) {
+      return NULL;
+    }
+
+    foreach ($this->parseCandidateList($fieldMap[$dcTerm]) as $fieldName) {
+      if ($node->hasField($fieldName)) {
+        return $fieldName;
+      }
+    }
+
+    return NULL;
   }
 
   /**

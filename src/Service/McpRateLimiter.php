@@ -76,12 +76,22 @@ final class McpRateLimiter {
       ];
     }
 
-    // 3. Resolve tool-specific limit.
+    // 3. Resolve tool-specific limit (supports both bare and tool_api__* names).
+    $shortToolName = str_starts_with($toolName, 'tool_api__')
+      ? substr($toolName, strlen('tool_api__'))
+      : $toolName;
+
     if (isset($tierOverride['tool_limits'][$toolName])) {
       $toolLimit = (int) $tierOverride['tool_limits'][$toolName];
     }
+    elseif (isset($tierOverride['tool_limits'][$shortToolName])) {
+      $toolLimit = (int) $tierOverride['tool_limits'][$shortToolName];
+    }
+    elseif (isset($rateLimitConfig['tools'][$toolName]['limit'])) {
+      $toolLimit = (int) $rateLimitConfig['tools'][$toolName]['limit'];
+    }
     else {
-      $toolLimit = (int) ($rateLimitConfig['tools'][$toolName]['limit'] ?? 0);
+      $toolLimit = (int) ($rateLimitConfig['tools'][$shortToolName]['limit'] ?? 0);
     }
 
     $toolCounter = $this->getCounter($toolKey, $windowSeconds);
