@@ -34,8 +34,8 @@ final class McpRateLimitMiddleware implements MiddlewareInterface {
     private readonly McpAccessManager $accessManager,
     private readonly McpActivityLogger $activityLogger,
     private readonly AccountProxyInterface $currentUser,
-    private readonly ResponseFactoryInterface $responseFactory,
-    private readonly StreamFactoryInterface $streamFactory,
+    private readonly ?ResponseFactoryInterface $responseFactory = NULL,
+    private readonly ?StreamFactoryInterface $streamFactory = NULL,
   ) {}
 
   /**
@@ -183,7 +183,8 @@ final class McpRateLimitMiddleware implements MiddlewareInterface {
     string $message,
     ?string $retryAfter = NULL,
   ): ResponseInterface {
-    $response = $this->responseFactory->createResponse($httpStatus);
+    $factory = $this->responseFactory ?? new \Http\Discovery\Psr17Factory();
+    $response = $factory->createResponse($httpStatus);
     if ($retryAfter !== NULL) {
       $response = $response->withHeader('Retry-After', $retryAfter);
     }
@@ -200,9 +201,10 @@ final class McpRateLimitMiddleware implements MiddlewareInterface {
     ], array_values($requests));
 
     $body = json_encode($isBatch ? $errors : $errors[0], JSON_THROW_ON_ERROR);
+    $streamFactory = $this->streamFactory ?? ($factory instanceof StreamFactoryInterface ? $factory : new \Http\Discovery\Psr17Factory());
     return $response
       ->withHeader('Content-Type', 'application/json')
-      ->withBody($this->streamFactory->createStream($body));
+      ->withBody($streamFactory->createStream($body));
   }
 
 }

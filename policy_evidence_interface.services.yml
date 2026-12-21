@@ -63,7 +63,7 @@ services:
       - '@policy_evidence_interface.access_manager'
       - '@policy_evidence_interface.activity_logger'
       - '@current_user'
-      - '@mcp_server.psr17_factory'
-      - '@mcp_server.psr17_factory'
+      - '@?mcp_server.psr17_factory'
+      - '@?mcp_server.psr17_factory'
     tags:
       - { name: mcp_server.transport_middleware, priority: 25 }
