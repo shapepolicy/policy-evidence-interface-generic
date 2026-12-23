@@ -356,6 +356,24 @@ final class EvidenceIngestAndReviewTest extends PolicyEvidenceKernelTestBase {
     $this->assertTrue($humanApprove['ok']);
     $this->assertTrue($humanApprove['published']);
 
+    // Failed remote fetch with no extracted text/file must warn on source_backing.
+    $this->config('policy_evidence_interface.settings')->set('workflow.manual_override', FALSE)->save();
+    $failedDraft = $this->runTool('policy_evidence_interface:submit_evidence_source', [
+      'source_url' => 'https://example.org/broken-404-link',
+      'title' => 'Unreachable Source Draft',
+      'fetch_remote' => FALSE,
+      'notes' => 'Remote URL returned HTTP 404 Not Found.',
+    ]);
+    $this->assertTrue($failedDraft->isSuccess());
+    $failedInspect = $this->runTool('policy_evidence_interface:review_evidence_draft', [
+      'action' => 'inspect',
+      'nid' => (int) $failedDraft->getContextValues()['result']['nid'],
+    ]);
+    $this->assertTrue($failedInspect->isSuccess());
+    $failedScore = $failedInspect->getContextValues()['result']['scorecard'];
+    $this->assertFalse($failedScore['checks']['source_backing']['pass']);
+    $this->assertStringContainsString('remote fetch failed', $failedScore['checks']['source_backing']['detail']);
+
     // Once published, search_evidence immediately discovers the record!
     $searchAfter = $this->runTool('policy_evidence_interface:search_evidence', ['query' => 'Compute Governance']);
     $this->assertTrue($searchAfter->isSuccess());

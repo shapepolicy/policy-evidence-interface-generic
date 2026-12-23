@@ -117,11 +117,23 @@ class EvidenceReviewService {
     }
     $metaPass = $missing === [];
 
-    // 2. Source link or extracted text present.
+    // 2. Source link or extracted text present (warn if fetch failed with no text/file).
     $hasSource = !empty($dc['dc.source']) || !empty($dc['dc.identifier']);
     $hasExtracted = $node->hasField('field_ingest_extracted_text') && !$node->get('field_ingest_extracted_text')->isEmpty();
     $hasPdf = $node->hasField('field_pdf_file') && !$node->get('field_pdf_file')->isEmpty();
-    $sourcePass = $hasSource || $hasExtracted || $hasPdf;
+    $rawNotes = $node->hasField('field_ingest_notes') ? trim((string) $node->get('field_ingest_notes')->value) : '';
+    $lowerNotes = strtolower($rawNotes);
+    $fetchFailed = str_contains($lowerNotes, 'http 4')
+      || str_contains($lowerNotes, 'http 5')
+      || str_contains($lowerNotes, '404')
+      || str_contains($lowerNotes, 'fetch failed')
+      || str_contains($lowerNotes, 'could not fetch');
+    $sourcePass = ($hasExtracted || $hasPdf) || ($hasSource && !$fetchFailed);
+    $sourceDetail = $sourcePass
+      ? 'Canonical source URL, extracted text, or file present.'
+      : ($hasSource && $fetchFailed
+        ? 'Source URL recorded, but remote fetch failed and no extracted text or file is available.'
+        : 'Missing source URL and file.');
 
     // 3. Provenance recorded.
     $provPass = !empty($dc['dc.provenance']);
@@ -160,7 +172,7 @@ class EvidenceReviewService {
       'source_backing' => [
         'pass' => $sourcePass,
         'status' => $sourcePass ? 'pass' : 'warn',
-        'detail' => $sourcePass ? 'Canonical source URL, extracted text, or file present.' : 'Missing source URL and file.',
+        'detail' => $sourceDetail,
       ],
       'provenance' => [
         'pass' => $provPass,

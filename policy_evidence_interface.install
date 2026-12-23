@@ -124,3 +124,45 @@ function policy_evidence_interface_update_10001(): void {
     );
   }
 }
+
+/**
+ * Seed Step 5 workflow, PDF retention, and MCP tool rate-limit defaults on existing sites.
+ */
+function policy_evidence_interface_update_11001(): void {
+  $cfg = \Drupal::configFactory()->getEditable('policy_evidence_interface.settings');
+
+  $defaults = [
+    'content_policy.require_explicit_rights_for_pdf' => TRUE,
+    'workflow.manual_override' => FALSE,
+    'workflow.step1_mode' => 'ai_assisted_mcp',
+    'workflow.step2_mode' => 'ai_assisted_mcp',
+    'workflow.step3_mode' => 'ai_assisted_mcp',
+    'workflow.guardrail_block_blank_rights_autopublish' => TRUE,
+    'ingest.pdf_retention' => 'extract_and_delete',
+    'ingest.default_collection' => 'ANU Global Tech Policy Atlas',
+    'ingest.oai_base_url' => 'https://openresearch-repository.anu.edu.au/server/oai/request',
+    'ingest.oai_set_spec' => 'col_1885_275548',
+    'ingest.dspace_api_url' => 'https://openresearch-repository.anu.edu.au/server/api',
+    'ingest.dspace_collection_uuid' => '19efa5f3-4767-492b-8da4-d755e79be4a0',
+    'rate_limit.tools.submit_evidence_source.limit' => 15,
+    'rate_limit.tools.review_evidence_draft.limit' => 30,
+  ];
+  foreach ($defaults as $key => $value) {
+    if ($cfg->get($key) === NULL) {
+      $cfg->set($key, $value);
+    }
+  }
+
+  $hidden = $cfg->get('content_policy.hidden_fields') ?? [];
+  if (!is_array($hidden)) {
+    $hidden = [];
+  }
+  $internal = [
+    'field_ingest_source_id',
+    'field_ingest_checksum',
+    'field_ingest_notes',
+    'field_ingest_extracted_text',
+  ];
+  $cfg->set('content_policy.hidden_fields', array_values(array_unique(array_merge($hidden, $internal))));
+  $cfg->save();
+}
