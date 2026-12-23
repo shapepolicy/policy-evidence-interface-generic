@@ -1,0 +1,18 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - policy_evidence_interface
+id: policy_evidence_ingest
+name: 'policy_evidence:ingest'
+description: 'Submit policy evidence sources (URLs, handles, metadata) into unpublished Draft/Needs Review'
+grant_types:
+  authorization_code:
+    status: true
+  refresh_token:
+    status: true
+umbrella: false
+parent: null
+granularity_id: permission
+granularity_configuration:
+  permission: 'submit policy evidence'

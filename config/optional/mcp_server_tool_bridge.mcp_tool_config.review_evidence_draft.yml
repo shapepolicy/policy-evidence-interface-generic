@@ -1,0 +1,15 @@
+langcode: en
+status: false
+dependencies:
+  module:
+    - mcp_server_oauth
+    - policy_evidence_interface
+third_party_settings:
+  mcp_server_oauth:
+    authentication_mode: required
+    scopes:
+      - 'drupal:mcp:connect'
+      - 'policy_evidence:review'
+id: review_evidence_draft
+tool_id: 'policy_evidence_interface:review_evidence_draft'
+description: null

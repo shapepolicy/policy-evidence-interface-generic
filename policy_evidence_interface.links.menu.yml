@@ -1,6 +1,6 @@
 policy_evidence_interface.policy_evidence_interface_settings:
   title: 'Policy evidence interface settings'
-  description: 'Configure MCP rate limits, organisation tiers, content policies, and Dublin Core metadata mappings.'
+  description: 'Configure MCP rate limits, workflow automation modes, PDF retention policy, and Dublin Core metadata mappings.'
   parent: system.admin_config_system
   route_name: policy_evidence_interface.policy_evidence_interface_settings
   weight: 10
@@ -11,3 +11,24 @@ policy_evidence_interface.activity_log:
   parent: system.admin_reports
   route_name: policy_evidence_interface.activity_log
   weight: 20
+
+policy_evidence_interface.review_queue:
+  title: 'Evidence review queue'
+  description: 'Review, verify licences, and publish policy evidence drafts.'
+  parent: system.admin_content
+  route_name: policy_evidence_interface.review_queue
+  weight: 10
+
+policy_evidence_interface.add_evidence:
+  title: 'Add evidence source'
+  description: 'Upload a PDF or submit a URL/Handle to create a catalogued draft.'
+  parent: system.admin_content
+  route_name: policy_evidence_interface.add_evidence
+  weight: 11
+
+policy_evidence_interface.bulk_ingest:
+  title: 'Bulk ingest evidence'
+  description: 'Harvest OAI-PMH or DSpace 7 collections or upload a CSV batch into drafts.'
+  parent: system.admin_content
+  route_name: policy_evidence_interface.bulk_ingest
+  weight: 12

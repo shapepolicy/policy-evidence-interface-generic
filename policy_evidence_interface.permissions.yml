@@ -1,9 +1,24 @@
 administer mcp server:
   title: 'Administer Policy Evidence Interface'
-  description: 'Administer Policy Evidence Interface settings, Dublin Core field mappings, rate limits, and activity logs.'
+  description: 'Administer Policy Evidence Interface settings, Dublin Core field mappings, rate limits, workflow controls, and activity logs.'
   restrict access: TRUE
 
 write policy evidence metadata:
   title: 'Write Policy Evidence Dublin Core metadata'
   description: 'Allows updating mapped Dublin Core metadata fields on records the account is permitted to edit.'
+  restrict access: TRUE
+
+submit policy evidence:
+  title: 'Submit policy evidence sources (Step 1)'
+  description: 'Allows adding single policy evidence URLs or PDFs into Draft/Needs Review via the web UI or MCP AI-assisted tool.'
+  restrict access: FALSE
+
+bulk ingest policy evidence:
+  title: 'Bulk ingest policy evidence (OAI-PMH, DSpace REST, CSV)'
+  description: 'Allows running bulk repository harvests and CSV uploads into Draft/Needs Review.'
+  restrict access: TRUE
+
+review policy evidence:
+  title: 'Review and publish policy evidence drafts (Step 3)'
+  description: 'Allows inspecting the editorial review queue, running QA scorecards, and approving or returning publication drafts.'
   restrict access: TRUE

@@ -183,7 +183,7 @@ class EvidenceIngestService {
       }
     }
     // 2. Otherwise fetch remote PDF / TEXT / source URL when supplied.
-    elseif ($pdfUrl !== '' || $textUrl !== '' || $sourceUrl !== '') {
+    elseif (($envelope['fetch_remote'] ?? TRUE) && ($pdfUrl !== '' || $textUrl !== '' || $sourceUrl !== '')) {
       // If extract_and_delete is active and a lightweight TEXT bitstream exists
       // (e.g. DSpace xoai TEXT bundle), prefer it to avoid downloading huge PDFs!
       if ($retention === 'extract_and_delete' && $textUrl !== '') {

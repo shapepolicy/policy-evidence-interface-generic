@@ -21,6 +21,43 @@ policy_evidence_interface.activity_log_export:
   requirements:
     _permission: 'administer mcp server'
 
+policy_evidence_interface.add_evidence:
+  path: '/evidence/add'
+  defaults:
+    _title: 'Add policy evidence source'
+    _form: 'Drupal\policy_evidence_interface\Form\AddEvidenceSourceForm'
+  requirements:
+    _permission: 'submit policy evidence'
+
+policy_evidence_interface.bulk_ingest:
+  path: '/evidence/bulk'
+  defaults:
+    _title: 'Bulk ingest policy evidence'
+    _form: 'Drupal\policy_evidence_interface\Form\BulkEvidenceIngestForm'
+  requirements:
+    _permission: 'bulk ingest policy evidence'
+
+policy_evidence_interface.review_queue:
+  path: '/admin/content/evidence-review'
+  defaults:
+    _title: 'Policy evidence review queue'
+    _controller: '\Drupal\policy_evidence_interface\Controller\EvidenceReviewQueueController::overview'
+  requirements:
+    _permission: 'review policy evidence'
+
+policy_evidence_interface.review_draft:
+  path: '/admin/content/evidence-review/{node}'
+  defaults:
+    _title: 'Review policy evidence draft'
+    _form: 'Drupal\policy_evidence_interface\Form\EvidenceReviewForm'
+  requirements:
+    _permission: 'review policy evidence'
+    node: '\d+'
+  options:
+    parameters:
+      node:
+        type: 'entity:node'
+
 policy_evidence_interface.pdf_reader_state:
   path: '/pdf_reader/state'
   defaults:

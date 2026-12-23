@@ -1,0 +1,18 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - policy_evidence_interface
+id: policy_evidence_review
+name: 'policy_evidence:review'
+description: 'List and inspect evidence drafts, evaluate QA scorecards, and propose Step 3 review transitions'
+grant_types:
+  authorization_code:
+    status: true
+  refresh_token:
+    status: true
+umbrella: false
+parent: null
+granularity_id: permission
+granularity_configuration:
+  permission: 'review policy evidence'
