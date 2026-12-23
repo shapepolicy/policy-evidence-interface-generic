@@ -147,9 +147,30 @@ final class AccessControlMatrixTest extends PolicyEvidenceKernelTestBase {
     $this->assertFalse($pdfBlocked->isSuccess());
     $this->assertStringContainsString('restricted by its licence/rights', (string) $pdfBlocked->getMessage());
 
+    // Blank dc.rights is blocked from PDF reading by default (metadata allowed).
+    $blankRightsNode = $this->createPublicationNode([
+      'title' => 'Blank Rights ANU Record',
+      'field_pdf_file' => ['target_id' => $pdf->id()],
+    ]);
+    $this->assertTrue($this->runTool('policy_evidence_interface:get_dublin_core_metadata', ['nid' => (int) $blankRightsNode->id()])->isSuccess());
+    $blankPdfRes = $this->runTool('policy_evidence_interface:read_node_pdf', ['nid' => (int) $blankRightsNode->id(), 'page_start' => 1]);
+    $this->assertFalse($blankPdfRes->isSuccess());
+    $this->assertStringContainsString('dc.rights', (string) $blankPdfRes->getMessage());
+
     // Open-licence record passes both metadata and PDF reading.
     $this->assertTrue($this->runTool('policy_evidence_interface:get_dublin_core_metadata', ['nid' => (int) $openNode->id()])->isSuccess());
     $this->assertTrue($this->runTool('policy_evidence_interface:read_node_pdf', ['nid' => (int) $openNode->id(), 'page_start' => 1])->isSuccess());
+
+    // When ingest.pdf_retention is store_hidden, PDFs are hidden from MCP & normalizer.
+    $this->config('policy_evidence_interface.settings')
+      ->set('ingest.pdf_retention', 'store_hidden')
+      ->save();
+    $hiddenPdfRes = $this->runTool('policy_evidence_interface:read_node_pdf', ['nid' => (int) $openNode->id(), 'page_start' => 1]);
+    $this->assertFalse($hiddenPdfRes->isSuccess());
+    $this->assertStringContainsString('internal review only', (string) $hiddenPdfRes->getMessage());
+    $metaWhileHidden = $this->runTool('policy_evidence_interface:get_dublin_core_metadata', ['nid' => (int) $openNode->id()]);
+    $this->assertTrue($metaWhileHidden->isSuccess());
+    $this->assertSame([], $metaWhileHidden->getContextValues()['record']['attachments']);
   }
 
   /**

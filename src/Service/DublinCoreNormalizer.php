@@ -127,6 +127,10 @@ class DublinCoreNormalizer {
    * @return list<array<string, mixed>>
    */
   public function extractAttachments(NodeInterface $node, ?AccountInterface $account = NULL): array {
+    $peiConfig = $this->configFactory->get('policy_evidence_interface.settings');
+    if ($peiConfig->get('ingest.pdf_retention') === 'store_hidden') {
+      return [];
+    }
     $attachments = [];
 
     foreach ($node->getFieldDefinitions() as $fieldName => $definition) {

@@ -4,9 +4,27 @@ access_control_tags:
   disallow_tag_ids: []
 content_policy:
   allowed_bundles: []
-  hidden_fields: []
+  hidden_fields:
+    - field_ingest_source_id
+    - field_ingest_checksum
+    - field_ingest_notes
+    - field_ingest_extracted_text
+  require_explicit_rights_for_pdf: true
   restricted_rights_patterns: []
   pdf_restricted_rights_patterns: []
+workflow:
+  manual_override: false
+  step1_mode: ai_assisted_mcp
+  step2_mode: ai_assisted_mcp
+  step3_mode: ai_assisted_mcp
+  guardrail_block_blank_rights_autopublish: true
+ingest:
+  pdf_retention: extract_and_delete
+  default_collection: 'ANU Global Tech Policy Atlas'
+  oai_base_url: 'https://openresearch-repository.anu.edu.au/server/oai/request'
+  oai_set_spec: 'col_1885_275548'
+  dspace_api_url: 'https://openresearch-repository.anu.edu.au/server/api'
+  dspace_collection_uuid: '19efa5f3-4767-492b-8da4-d755e79be4a0'
 org_tiers: {}
 dublin_core:
   repository_name: ''
@@ -38,6 +56,10 @@ rate_limit:
       limit: 60
     write_dublin_core_metadata:
       limit: 10
+    submit_evidence_source:
+      limit: 15
+    review_evidence_draft:
+      limit: 30
     search_evidence:
       limit: 60
     entity_list:

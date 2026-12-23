@@ -34,6 +34,9 @@ policy_evidence_interface.settings:
           sequence:
             type: string
             label: 'Field machine name'
+        require_explicit_rights_for_pdf:
+          type: boolean
+          label: 'Require explicit dc.rights before allowing PDF extraction'
         restricted_rights_patterns:
           type: sequence
           label: 'Restricted dc.rights patterns blocking record return'
@@ -46,6 +49,47 @@ policy_evidence_interface.settings:
           sequence:
             type: string
             label: 'Rights pattern'
+    workflow:
+      type: mapping
+      label: 'Ingest workflow autonomy controls'
+      mapping:
+        manual_override:
+          type: boolean
+          label: 'Emergency manual override (pauses AI/automated transitions)'
+        step1_mode:
+          type: string
+          label: 'Step 1 (Add source) autonomy mode'
+        step2_mode:
+          type: string
+          label: 'Step 2 (Process draft) autonomy mode'
+        step3_mode:
+          type: string
+          label: 'Step 3 (Review and publish) autonomy mode'
+        guardrail_block_blank_rights_autopublish:
+          type: boolean
+          label: 'Block auto-publish when dc.rights is blank'
+    ingest:
+      type: mapping
+      label: 'Ingest source and PDF retention settings'
+      mapping:
+        pdf_retention:
+          type: string
+          label: 'PDF file retention policy (extract_and_delete, store_hidden, store_and_attach)'
+        default_collection:
+          type: string
+          label: 'Default collection label'
+        oai_base_url:
+          type: string
+          label: 'Default OAI-PMH endpoint URL'
+        oai_set_spec:
+          type: string
+          label: 'Default OAI-PMH setSpec'
+        dspace_api_url:
+          type: string
+          label: 'Default DSpace 7 REST API base URL'
+        dspace_collection_uuid:
+          type: string
+          label: 'Default DSpace collection UUID'
     org_tiers:
       type: sequence
       label: 'Organisation rate and quota tiers keyed by role ID'

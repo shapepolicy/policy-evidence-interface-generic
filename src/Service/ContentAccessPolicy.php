@@ -94,11 +94,23 @@ class ContentAccessPolicy {
     }
 
     $config = $this->configFactory->get('policy_evidence_interface.settings');
+
+    // Enforce PDF retention mode "store_hidden" (internal review only).
+    if ($config->get('ingest.pdf_retention') === 'store_hidden') {
+      return "PDF attachment on node {$nid} is stored for internal review only (metadata-only exposure).";
+    }
+
+    $dc = $this->dublinCoreNormalizer->normalize($node);
+    $rights = trim((string) ($dc['dc.rights'] ?? ''));
+
+    // Fail-safe: require explicit dc.rights before allowing PDF extraction.
+    if ((bool) $config->get('content_policy.require_explicit_rights_for_pdf') && $rights === '') {
+      return "PDF extraction for node {$nid} is disabled because no explicit dc.rights licence is recorded (metadata-only mode).";
+    }
+
     $pdfRestrictedPatterns = $config->get('content_policy.pdf_restricted_rights_patterns');
-    if (is_array($pdfRestrictedPatterns) && $pdfRestrictedPatterns !== []) {
-      $dc = $this->dublinCoreNormalizer->normalize($node);
-      $rights = trim((string) ($dc['dc.rights'] ?? ''));
-      if ($rights !== '' && $this->matchesAnyPattern($rights, $pdfRestrictedPatterns)) {
+    if (is_array($pdfRestrictedPatterns) && $pdfRestrictedPatterns !== [] && $rights !== '') {
+      if ($this->matchesAnyPattern($rights, $pdfRestrictedPatterns)) {
         return "PDF extraction for node {$nid} is restricted by its licence/rights terms ({$rights}).";
       }
     }

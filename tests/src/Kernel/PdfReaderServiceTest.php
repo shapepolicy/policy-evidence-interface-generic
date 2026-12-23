@@ -31,6 +31,7 @@ final class PdfReaderServiceTest extends PolicyEvidenceKernelTestBase {
     $file = $this->createPdfFileFromFixture('three-pages.pdf');
     $node = $this->createPublicationNode([
       'title' => 'Three Page Policy Brief',
+      'field_dc_rights' => 'CC-BY-4.0',
       'field_pdf_file' => ['target_id' => $file->id()],
     ]);
 
@@ -70,7 +71,10 @@ final class PdfReaderServiceTest extends PolicyEvidenceKernelTestBase {
     /** @var \Drupal\policy_evidence_interface\Service\PdfReaderService $service */
     $service = $this->container->get('policy_evidence_interface.pdf_reader');
 
-    $noPdfNode = $this->createPublicationNode(['title' => 'No Attachment']);
+    $noPdfNode = $this->createPublicationNode([
+      'title' => 'No Attachment',
+      'field_dc_rights' => 'CC-BY-4.0',
+    ]);
     $resNoPdf = $service->readPage((int) $noPdfNode->id(), 1);
     $this->assertFalse($resNoPdf['ok']);
     $this->assertSame("Node {$noPdfNode->id()} has no PDF file attached.", $resNoPdf['error']);
@@ -78,6 +82,7 @@ final class PdfReaderServiceTest extends PolicyEvidenceKernelTestBase {
     $threePageFile = $this->createPdfFileFromFixture('three-pages.pdf');
     $threePageNode = $this->createPublicationNode([
       'title' => 'Range Test',
+      'field_dc_rights' => 'CC-BY-4.0',
       'field_pdf_file' => ['target_id' => $threePageFile->id()],
     ]);
     $outOfRange = $service->readPage((int) $threePageNode->id(), 99);
@@ -87,6 +92,7 @@ final class PdfReaderServiceTest extends PolicyEvidenceKernelTestBase {
     $brokenFile = $this->createPdfFileFromFixture('broken.pdf');
     $brokenNode = $this->createPublicationNode([
       'title' => 'Broken PDF',
+      'field_dc_rights' => 'CC-BY-4.0',
       'field_pdf_file' => ['target_id' => $brokenFile->id()],
     ]);
     $brokenRes = $service->readPage((int) $brokenNode->id(), 1);
@@ -96,6 +102,7 @@ final class PdfReaderServiceTest extends PolicyEvidenceKernelTestBase {
     $numbersFile = $this->createPdfFileFromFixture('numbers-only.pdf');
     $numbersNode = $this->createPublicationNode([
       'title' => 'Numbers Only PDF',
+      'field_dc_rights' => 'CC-BY-4.0',
       'field_pdf_file' => ['target_id' => $numbersFile->id()],
     ]);
     $numbersRes = $service->readPage((int) $numbersNode->id(), 1);

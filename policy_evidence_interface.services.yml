@@ -67,3 +67,47 @@ services:
       - '@?mcp_server.psr17_factory'
     tags:
       - { name: mcp_server.transport_middleware, priority: 25 }
+
+  policy_evidence_interface.schema_installer:
+    class: Drupal\policy_evidence_interface\Service\PublicationSchemaInstaller
+    arguments:
+      - '@entity_type.manager'
+      - '@module_handler'
+      - '@config.factory'
+
+  policy_evidence_interface.source_fetcher:
+    class: Drupal\policy_evidence_interface\Service\IngestSourceFetcher
+    arguments:
+      - '@http_client'
+      - '@file_system'
+
+  policy_evidence_interface.ingest:
+    class: Drupal\policy_evidence_interface\Service\EvidenceIngestService
+    arguments:
+      - '@entity_type.manager'
+      - '@config.factory'
+      - '@file_system'
+      - '@policy_evidence_interface.dublin_core_normalizer'
+      - '@policy_evidence_interface.dublin_core_writer'
+      - '@policy_evidence_interface.source_fetcher'
+      - '@policy_evidence_interface.schema_installer'
+
+  policy_evidence_interface.oai_harvester:
+    class: Drupal\policy_evidence_interface\Service\OaiPmhHarvesterService
+    arguments:
+      - '@http_client'
+      - '@policy_evidence_interface.ingest'
+
+  policy_evidence_interface.dspace_harvester:
+    class: Drupal\policy_evidence_interface\Service\DspaceRestHarvesterService
+    arguments:
+      - '@http_client'
+      - '@policy_evidence_interface.ingest'
+
+  policy_evidence_interface.review:
+    class: Drupal\policy_evidence_interface\Service\EvidenceReviewService
+    arguments:
+      - '@entity_type.manager'
+      - '@config.factory'
+      - '@policy_evidence_interface.dublin_core_normalizer'
+      - '@policy_evidence_interface.content_access_policy'
