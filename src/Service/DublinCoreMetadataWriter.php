@@ -60,8 +60,10 @@ class DublinCoreMetadataWriter {
       return ['ok' => FALSE, 'error' => 'At least one Dublin Core metadata term must be provided.'];
     }
 
+    $storage = $this->entityTypeManager->getStorage('node');
+    $latestVid = $storage->getLatestRevisionId($nid);
     /** @var \Drupal\node\NodeInterface|null $node */
-    $node = $this->entityTypeManager->getStorage('node')->load($nid);
+    $node = $latestVid ? $storage->loadRevision($latestVid) : $storage->load($nid);
     if (!$node instanceof NodeInterface) {
       return ['ok' => FALSE, 'error' => "Node {$nid} not found."];
     }

@@ -68,8 +68,9 @@ jobs:
             "drupal/tool_belt:1.0.0-alpha7" \
             "shapepolicy/policy-evidence-interface:@dev"
           vendor/bin/drush site:install minimal --db-url=sqlite://sites/default/files/.ht.sqlite --yes
-          vendor/bin/drush pm:enable simple_oauth simple_oauth_pkce simple_oauth_server_metadata simple_oauth_client_registration tool tool_belt tool_belt_content mcp_server mcp_server_tool_bridge mcp_server_oauth policy_evidence_interface --yes
+          vendor/bin/drush pm:enable content_moderation workflows simple_oauth simple_oauth_pkce simple_oauth_server_metadata simple_oauth_client_registration tool tool_belt tool_belt_content mcp_server mcp_server_tool_bridge mcp_server_oauth policy_evidence_interface --yes
           vendor/bin/drush help mcp:server > /dev/null
+          vendor/bin/drush help pei:setup-schema > /dev/null
 
       - name: Run composer security audit
         run: |

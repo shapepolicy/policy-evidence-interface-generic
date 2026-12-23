@@ -52,7 +52,7 @@ final class EvidenceReviewForm extends FormBase {
 
     $form_state->set('review_nid', (int) $node->id());
     $dc = $this->dublinCoreNormalizer->normalize($node);
-    $citation = $this->dublinCoreNormalizer->formatCitation($dc);
+    $citation = $this->dublinCoreNormalizer->formatCitation($dc, $node->toUrl('canonical', ['absolute' => TRUE])->toString());
     $scorecard = $this->reviewService->evaluateScorecard($node);
     $currentState = $this->reviewService->getModerationState($node);
 

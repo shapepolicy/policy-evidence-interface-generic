@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/">
+  <ListRecords>
+    <record>
+      <header>
+        <identifier>oai:example.org:item/42</identifier>
+        <datestamp>2026-11-10T00:00:00Z</datestamp>
+      </header>
+      <metadata>
+        <oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+          <dc:title>Digital Identity Policy Review</dc:title>
+          <dc:creator>Patel, Priya</dc:creator>
+          <dc:publisher>Civic Tech Institute</dc:publisher>
+          <dc:date>2026-09-01</dc:date>
+          <dc:subject>Digital Identity</dc:subject>
+          <dc:rights>CC-BY-4.0</dc:rights>
+          <dc:identifier>https://example.org/handle/42</dc:identifier>
+          <dc:language>en</dc:language>
+          <dc:type>Briefing Paper</dc:type>
+          <dc:description>Assessment of public digital identity safeguards.</dc:description>
+        </oai_dc:dc>
+      </metadata>
+    </record>
+  </ListRecords>
+</OAI-PMH>

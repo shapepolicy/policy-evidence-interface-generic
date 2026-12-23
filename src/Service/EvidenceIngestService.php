@@ -263,7 +263,7 @@ class EvidenceIngestService {
       $mergedMeta['dc.source'] = $pdfUrl;
     }
 
-    $title = trim((string) ($mergedMeta['dc.title'] ?? $mergedMeta['title'] ?? ''));
+    $title = trim((string) ($mergedMeta['dc.title'] ?? $mergedMeta['title'] ?? ($envelope['title'] ?? '')));
     if ($title === '') {
       $title = $sourceUrl !== '' ? 'Untitled Submission (' . parse_url($sourceUrl, PHP_URL_HOST) . ')' : 'Untitled Policy Evidence Draft';
       $warnings[] = 'No title detected; placeholder assigned for cataloguing.';
@@ -310,8 +310,13 @@ class EvidenceIngestService {
     if ($node->hasField('field_ingest_extracted_text') && $extractedText !== '') {
       $node->set('field_ingest_extracted_text', $extractedText);
     }
-    if ($node->hasField('field_ingest_notes') && $warnings !== []) {
-      $node->set('field_ingest_notes', implode("\n", $warnings));
+    $noteLines = $warnings;
+    $explicitNote = trim((string) ($envelope['notes'] ?? ''));
+    if ($explicitNote !== '') {
+      array_unshift($noteLines, $explicitNote);
+    }
+    if ($node->hasField('field_ingest_notes') && $noteLines !== []) {
+      $node->set('field_ingest_notes', implode("\n", $noteLines));
     }
     if ($fileToAttach instanceof FileInterface && $node->hasField('field_pdf_file')) {
       $node->set('field_pdf_file', ['target_id' => $fileToAttach->id()]);

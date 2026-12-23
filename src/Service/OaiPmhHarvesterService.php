@@ -202,10 +202,18 @@ class OaiPmhHarvesterService {
     $dc = [];
     $single = ['dc.title', 'dc.publisher', 'dc.date', 'dc.description', 'dc.source', 'dc.language', 'dc.rights'];
 
-    $collectFields = static function (\SimpleXMLElement $el) use (&$collectFields): array {
+    $attrName = static function (\SimpleXMLElement $node): string {
+      $attrs = $node->attributes();
+      if ($attrs !== NULL && isset($attrs['name'])) {
+        return (string) $attrs['name'];
+      }
+      return (string) ($node['name'] ?? '');
+    };
+
+    $collectFields = static function (\SimpleXMLElement $el) use (&$collectFields, $attrName): array {
       $vals = [];
       foreach ($el->children('http://www.lyncode.com/xoai') as $child) {
-        if ($child->getName() === 'field' && (string) $child['name'] === 'value') {
+        if ($child->getName() === 'field' && $attrName($child) === 'value') {
           $v = trim((string) $child);
           if ($v !== '') {
             $vals[] = $v;
@@ -237,12 +245,13 @@ class OaiPmhHarvesterService {
     ];
 
     foreach ($dcRoot->children('http://www.lyncode.com/xoai') as $el) {
-      $name = (string) $el['name'];
+      $name = $attrName($el);
       if (!isset($map[$name])) {
         continue;
       }
       // For `date`, prefer `issued` sub-element if present.
       if ($name === 'date') {
+        $el->registerXPathNamespace('xoai', 'http://www.lyncode.com/xoai');
         $issued = $el->xpath('xoai:element[@name="issued"]')[0] ?? NULL;
         $vals = $issued ? $collectFields($issued) : $collectFields($el);
       }
@@ -269,16 +278,17 @@ class OaiPmhHarvesterService {
     foreach ($bundles as $bundle) {
       $bName = '';
       foreach ($bundle->children('http://www.lyncode.com/xoai') as $bc) {
-        if ($bc->getName() === 'field' && (string) $bc['name'] === 'name') {
+        if ($bc->getName() === 'field' && $attrName($bc) === 'name') {
           $bName = (string) $bc;
         }
       }
+      $bundle->registerXPathNamespace('xoai', 'http://www.lyncode.com/xoai');
       $bitstreams = $bundle->xpath('.//xoai:element[@name="bitstream"]') ?: [];
       foreach ($bitstreams as $bs) {
         $fields = [];
         foreach ($bs->children('http://www.lyncode.com/xoai') as $f) {
           if ($f->getName() === 'field') {
-            $fields[(string) $f['name']] = trim((string) $f);
+            $fields[$attrName($f)] = trim((string) $f);
           }
         }
         $bsUrl = $fields['url'] ?? '';
@@ -306,6 +316,7 @@ class OaiPmhHarvesterService {
 
     return [
       'source_id' => $oaiId,
+      'title' => (string) ($dc['dc.title'] ?? ''),
       'source_url' => $sourceUrl,
       'pdf_url' => $pdfUrl,
       'text_url' => $textUrl,
@@ -354,6 +365,7 @@ class OaiPmhHarvesterService {
 
     return [
       'source_id' => $oaiId,
+      'title' => (string) ($dc['dc.title'] ?? ''),
       'source_url' => $sourceUrl,
       'pdf_url' => '',
       'text_url' => '',

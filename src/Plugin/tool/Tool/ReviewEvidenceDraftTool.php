@@ -130,8 +130,10 @@ final class ReviewEvidenceDraftTool extends ToolBase {
     }
 
     if ($action === 'inspect') {
+      $storage = $this->entityTypeManager->getStorage('node');
+      $latestVid = $storage->getLatestRevisionId($nid);
       /** @var \Drupal\node\NodeInterface|null $node */
-      $node = $this->entityTypeManager->getStorage('node')->load($nid);
+      $node = $latestVid ? $storage->loadRevision($latestVid) : $storage->load($nid);
       if (!$node instanceof NodeInterface) {
         return ExecutableResult::failure($this->t('Node @nid not found.', ['@nid' => $nid]));
       }
@@ -151,7 +153,7 @@ final class ReviewEvidenceDraftTool extends ToolBase {
           'moderation_state' => $this->reviewService->getModerationState($node),
           'published' => $node->isPublished(),
           'dublin_core' => $dc,
-          'citation' => $this->dublinCoreNormalizer->formatCitation($dc),
+          'citation' => $this->dublinCoreNormalizer->formatCitation($dc, $node->toUrl('canonical', ['absolute' => TRUE])->toString()),
           'scorecard' => $scorecard,
           'extracted_text_preview' => mb_substr($extracted, 0, 2500),
           'ingest_notes' => $notes,

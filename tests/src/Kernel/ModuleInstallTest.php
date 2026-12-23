@@ -30,6 +30,12 @@ final class ModuleInstallTest extends PolicyEvidenceKernelTestBase {
       'policy_evidence_interface.access_manager',
       'policy_evidence_interface.activity_logger',
       'policy_evidence_interface.rate_limit_middleware',
+      'policy_evidence_interface.schema_installer',
+      'policy_evidence_interface.source_fetcher',
+      'policy_evidence_interface.ingest',
+      'policy_evidence_interface.oai_harvester',
+      'policy_evidence_interface.dspace_harvester',
+      'policy_evidence_interface.review',
     ] as $serviceId) {
       $this->assertTrue($this->container->has($serviceId), "Service {$serviceId} must be registered.");
     }
@@ -42,6 +48,9 @@ final class ModuleInstallTest extends PolicyEvidenceKernelTestBase {
     $this->assertSame('mcp_server', $permissions['access mcp server']['provider']);
     $this->assertSame('policy_evidence_interface', $permissions['administer mcp server']['provider']);
     $this->assertSame('policy_evidence_interface', $permissions['write policy evidence metadata']['provider']);
+    $this->assertSame('policy_evidence_interface', $permissions['submit policy evidence']['provider']);
+    $this->assertSame('policy_evidence_interface', $permissions['bulk ingest policy evidence']['provider']);
+    $this->assertSame('policy_evidence_interface', $permissions['review policy evidence']['provider']);
   }
 
   /**
@@ -54,6 +63,8 @@ final class ModuleInstallTest extends PolicyEvidenceKernelTestBase {
       'policy_evidence_interface:get_dublin_core_metadata',
       'policy_evidence_interface:write_dublin_core_metadata',
       'policy_evidence_interface:search_evidence',
+      'policy_evidence_interface:submit_evidence_source',
+      'policy_evidence_interface:review_evidence_draft',
     ] as $toolId) {
       $this->assertArrayHasKey($toolId, $toolDefs);
     }
@@ -82,6 +93,8 @@ final class ModuleInstallTest extends PolicyEvidenceKernelTestBase {
       'policy_evidence_pdf_read',
       'policy_evidence_metadata_read',
       'policy_evidence_metadata_write',
+      'policy_evidence_ingest',
+      'policy_evidence_review',
     ] as $scopeId) {
       $this->assertNotNull($scopeStorage->load($scopeId), "Expected OAuth2 scope {$scopeId} to be installed.");
     }
@@ -104,10 +117,19 @@ final class ModuleInstallTest extends PolicyEvidenceKernelTestBase {
     $this->assertTrue($search->status());
     $this->assertSame(['drupal:mcp:connect', 'policy_evidence:read'], $search->getThirdPartySetting('mcp_server_oauth', 'scopes'));
 
-    // Write tool ships disabled by default (read-only first).
+    // Write, ingest, and review tools ship disabled by default (read-only first).
     $this->assertNotNull($writeDc);
     $this->assertFalse($writeDc->status());
     $this->assertSame(['drupal:mcp:connect', 'policy_evidence:metadata:write'], $writeDc->getThirdPartySetting('mcp_server_oauth', 'scopes'));
+
+    $submitTool = $toolStorage->load('submit_evidence_source');
+    $reviewTool = $toolStorage->load('review_evidence_draft');
+    $this->assertNotNull($submitTool);
+    $this->assertFalse($submitTool->status());
+    $this->assertSame(['drupal:mcp:connect', 'policy_evidence:ingest'], $submitTool->getThirdPartySetting('mcp_server_oauth', 'scopes'));
+    $this->assertNotNull($reviewTool);
+    $this->assertFalse($reviewTool->status());
+    $this->assertSame(['drupal:mcp:connect', 'policy_evidence:review'], $reviewTool->getThirdPartySetting('mcp_server_oauth', 'scopes'));
   }
 
 }

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/">
+  <ListRecords>
+    <record>
+      <header>
+        <identifier>oai:openresearch-repository.anu.edu.au:1885/310001</identifier>
+        <datestamp>2026-12-01T00:00:00Z</datestamp>
+        <setSpec>col_1885_275548</setSpec>
+      </header>
+      <metadata>
+        <metadata xmlns="http://www.lyncode.com/xoai">
+          <element name="dc">
+            <element name="title">
+              <element name="none">
+                <field name="value">National AI Governance Strategy 2026</field>
+              </element>
+            </element>
+            <element name="contributor">
+              <element name="author">
+                <element name="none">
+                  <field name="value">Smith, Alex</field>
+                </element>
+              </element>
+            </element>
+            <element name="date">
+              <element name="issued">
+                <element name="none">
+                  <field name="value">2026-05-14</field>
+                </element>
+              </element>
+            </element>
+            <element name="publisher">
+              <element name="none">
+                <field name="value">Department of Science and Technology</field>
+              </element>
+            </element>
+            <element name="subject">
+              <element name="none">
+                <field name="value">AI Governance</field>
+                <field name="value">Tech Policy</field>
+              </element>
+            </element>
+            <element name="description">
+              <element name="abstract">
+                <element name="none">
+                  <field name="value">Framework for safe and accountable public-sector AI deployment.</field>
+                </element>
+              </element>
+            </element>
+            <element name="identifier">
+              <element name="uri">
+                <element name="none">
+                  <field name="value">http://hdl.handle.net/1885/310001</field>
+                </element>
+              </element>
+            </element>
+            <element name="language">
+              <element name="iso">
+                <element name="none">
+                  <field name="value">en</field>
+                </element>
+              </element>
+            </element>
+            <element name="type">
+              <element name="none">
+                <field name="value">Policy Report</field>
+              </element>
+            </element>
+          </element>
+          <element name="bundles">
+            <element name="bundle">
+              <field name="name">ORIGINAL</field>
+              <element name="bitstreams">
+                <element name="bitstream">
+                  <field name="name">ai-strategy-2026.pdf</field>
+                  <field name="format">application/pdf</field>
+                  <field name="url">https://openresearch-repository.anu.edu.au/bitstreams/1111-2222/download</field>
+                  <field name="checksum">d41d8cd98f00b204e9800998ecf8427e</field>
+                </element>
+              </element>
+            </element>
+            <element name="bundle">
+              <field name="name">TEXT</field>
+              <element name="bitstreams">
+                <element name="bitstream">
+                  <field name="name">ai-strategy-2026.pdf.txt</field>
+                  <field name="format">text/plain</field>
+                  <field name="url">https://openresearch-repository.anu.edu.au/bitstreams/3333-4444/download</field>
+                </element>
+              </element>
+            </element>
+          </element>
+        </metadata>
+      </metadata>
+    </record>
+  </ListRecords>
+</OAI-PMH>

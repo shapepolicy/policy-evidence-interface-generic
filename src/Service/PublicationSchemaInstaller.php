@@ -160,6 +160,10 @@ class PublicationSchemaInstaller {
       $settings->set('content_policy.hidden_fields', $mergedHidden)->save();
     }
 
+    if ($created !== []) {
+      $this->entityTypeManager->getAccessControlHandler('node')->resetCache();
+    }
+
     return ['created' => $created, 'existing' => $existing];
   }
 

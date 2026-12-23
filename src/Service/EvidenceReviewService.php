@@ -54,7 +54,14 @@ class EvidenceReviewService {
     }
 
     /** @var \Drupal\node\NodeInterface[] $nodes */
-    $nodes = $storage->loadMultiple($nids);
+    $nodes = [];
+    foreach ($nids as $nid) {
+      $latestVid = $storage->getLatestRevisionId($nid);
+      $loaded = $latestVid ? $storage->loadRevision($latestVid) : $storage->load($nid);
+      if ($loaded instanceof NodeInterface) {
+        $nodes[] = $loaded;
+      }
+    }
     $rows = [];
     foreach ($nodes as $node) {
       $state = $this->getModerationState($node);
@@ -201,8 +208,10 @@ class EvidenceReviewService {
       return ['ok' => FALSE, 'error' => "Invalid moderation state '{$targetState}'."];
     }
 
+    $storage = $this->entityTypeManager->getStorage('node');
+    $latestVid = $storage->getLatestRevisionId($nid);
     /** @var \Drupal\node\NodeInterface|null $node */
-    $node = $this->entityTypeManager->getStorage('node')->load($nid);
+    $node = $latestVid ? $storage->loadRevision($latestVid) : $storage->load($nid);
     if (!$node instanceof NodeInterface) {
       return ['ok' => FALSE, 'error' => "Node {$nid} not found."];
     }

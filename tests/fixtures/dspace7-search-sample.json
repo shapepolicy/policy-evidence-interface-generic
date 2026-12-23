@@ -1,0 +1,36 @@
+{
+  "_embedded": {
+    "searchResult": {
+      "page": {
+        "size": 1,
+        "totalElements": 2126,
+        "totalPages": 2126,
+        "number": 0
+      },
+      "_embedded": {
+        "objects": [
+          {
+            "_embedded": {
+              "indexableObject": {
+                "uuid": "aaaa1111-bbbb-2222-cccc-3333dddd4444",
+                "handle": "1885/320001",
+                "name": "Semiconductor Supply Chain Resilience Brief",
+                "metadata": {
+                  "dc.title": [{"value": "Semiconductor Supply Chain Resilience Brief"}],
+                  "dc.contributor.author": [{"value": "Chen, Wei"}],
+                  "dc.publisher": [{"value": "ANU Tech Policy Design Institute"}],
+                  "dc.date.issued": [{"value": "2026-08-19"}],
+                  "dc.subject": [{"value": "Semiconductors"}, {"value": "Trade Policy"}],
+                  "dc.description.abstract": [{"value": "Analysis of Indo-Pacific semiconductor resilience measures."}],
+                  "dc.language.iso": [{"value": "en"}],
+                  "dc.type": [{"value": "Working Paper"}],
+                  "dc.identifier.uri": [{"value": "http://hdl.handle.net/1885/320001"}]
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

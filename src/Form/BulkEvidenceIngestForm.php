@@ -256,7 +256,7 @@ final class BulkEvidenceIngestForm extends FormBase {
    * @param array<string, mixed> $summary
    */
   private function reportSummary(string $label, array $summary): void {
-    $processed = (int) ($summary['harvested'] ?? $summary['processed'] ?? 0);
+    $processed = (int) ($summary['harvested'] ?? $summary['total'] ?? $summary['processed'] ?? 0);
     $this->messenger()->addStatus($this->t('@label finished: @processed processed, @created created, @updated updated, @dups duplicates skipped.', [
       '@label' => $label,
       '@processed' => $processed,
