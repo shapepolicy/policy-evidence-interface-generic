@@ -1,0 +1,19 @@
+{
+  "name": "pei-persona-playwright-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Persona-driven Playwright E2E and WCAG 2.2 AA accessibility tests for the Policy Evidence Interface Drupal site.",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:researcher": "playwright test specs/persona-1-researcher.spec.ts",
+    "test:analyst": "playwright test specs/persona-2-policy-analyst.spec.ts",
+    "test:librarian": "playwright test specs/persona-3-librarian.spec.ts",
+    "test:admin": "playwright test specs/persona-4-editor-admin.spec.ts",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.52.0"
+  }
+}
