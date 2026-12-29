@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Policy Evidence Site — User Persona Profiles</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --ink: #162032;
+      --muted: #526075;
+      --border: #dde3ec;
+      --accent-1: #1d4ed8;
+      --accent-2: #0f766e;
+      --accent-3: #7c3aed;
+      --accent-4: #b45309;
+      --warn-bg: #fff8eb;
+      --warn-border: #f59e0b;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --plan-bg: #eef2ff;
+      --plan-text: #3730a3;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(22, 32, 50, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    header.topbar {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 28px 24px;
+      border-bottom: 4px solid #3b82f6;
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .topbar h1 {
+      margin: 0 0 6px 0;
+      font-size: 1.7rem;
+      letter-spacing: -0.02em;
+    }
+    .topbar p {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 0.96rem;
+      max-width: 680px;
+    }
+    .badge-draft {
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .controls {
+      max-width: 1120px;
+      margin: 20px auto 0;
+      padding: 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: #94a3b8; }
+    .tab-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+    .print-btn {
+      border: 1px solid #1d4ed8;
+      background: #1d4ed8;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .print-btn:hover { background: #1e40af; }
+
+    .research-banner {
+      max-width: 1120px;
+      margin: 18px auto 0;
+      padding: 0 24px;
+    }
+    .research-box {
+      background: var(--warn-bg);
+      border: 1px solid #fde68a;
+      border-left: 5px solid var(--warn-border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 0.92rem;
+    }
+    .research-box strong { color: #92400e; }
+    .research-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .research-pills span {
+      background: #ffffff;
+      border: 1px solid #fcd34d;
+      color: #78350f;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 22px auto 48px;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .persona-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 310px 1fr;
+    }
+    .persona-card.hidden { display: none; }
+
+    .persona-sidebar {
+      padding: 26px 24px;
+      background: #f8fafc;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .persona-card[data-theme="researcher"] .persona-sidebar { border-top: 6px solid var(--accent-1); }
+    .persona-card[data-theme="analyst"] .persona-sidebar { border-top: 6px solid var(--accent-2); }
+    .persona-card[data-theme="student"] .persona-sidebar { border-top: 6px solid var(--accent-3); }
+    .persona-card[data-theme="journalist"] .persona-sidebar { border-top: 6px solid var(--accent-4); }
+
+    .portrait-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 3px solid #ffffff;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+      background: #e2e8f0;
+    }
+    .portrait-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .role-tag {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+    [data-theme="researcher"] .role-tag { background: #dbeafe; color: #1e40af; }
+    [data-theme="analyst"] .role-tag { background: #ccfbf1; color: #115e59; }
+    [data-theme="student"] .role-tag { background: #ede9fe; color: #5b21b6; }
+    [data-theme="journalist"] .role-tag { background: #fef3c7; color: #92400e; }
+
+    .persona-name {
+      margin: 6px 0 2px;
+      font-size: 1.45rem;
+      line-height: 1.2;
+    }
+    .persona-sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .fact-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 7px;
+      font-size: 0.88rem;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+    .fact-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .fact-list span:first-child {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .fact-list span:last-child {
+      text-align: right;
+      font-weight: 500;
+    }
+
+    .traits {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .traits h4, .tools-box h4 {
+      margin: 0 0 6px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .trait-row { font-size: 0.84rem; }
+    .trait-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .bar {
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar > i {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+    }
+    [data-theme="researcher"] .bar > i { background: var(--accent-1); }
+    [data-theme="analyst"] .bar > i { background: var(--accent-2); }
+    [data-theme="student"] .bar > i { background: var(--accent-3); }
+    [data-theme="journalist"] .bar > i { background: var(--accent-4); }
+
+    .tools-box {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: var(--ink);
+    }
+
+    .persona-main {
+      padding: 28px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .headline-story {
+      background: #f1f5f9;
+      border-left: 4px solid #0f172a;
+      border-radius: 0 12px 12px 0;
+      padding: 14px 18px;
+      font-size: 0.96rem;
+      color: #1e293b;
+      margin: 0;
+    }
+    [data-theme="researcher"] .headline-story { border-left-color: var(--accent-1); }
+    [data-theme="analyst"] .headline-story { border-left-color: var(--accent-2); }
+    [data-theme="student"] .headline-story { border-left-color: var(--accent-3); }
+    [data-theme="journalist"] .headline-story { border-left-color: var(--accent-4); }
+    .headline-story-label {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .bio-text {
+      margin: 0;
+      font-size: 0.96rem;
+      color: #273449;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .panel {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 17px;
+    }
+    .panel ul {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 7px;
+      font-size: 0.91rem;
+    }
+    .panel.pain {
+      background: #fff7f7;
+      border-color: #fecaca;
+    }
+    .panel.pain .section-title { color: #991b1b; }
+
+    .stories-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .story-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      background: #ffffff;
+      font-size: 0.89rem;
+    }
+    .story-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .story-id {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .status-pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .status-pill.live { background: var(--ok-bg); color: var(--ok-text); }
+    .status-pill.proposed { background: var(--plan-bg); color: var(--plan-text); }
+    .story-card p { margin: 0; color: #273449; }
+
+    .pw-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--ok-bg);
+      border: 1px solid #a7f3d0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      color: var(--ok-text);
+    }
+    .pw-footer code {
+      background: #ffffff;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid #a7f3d0;
+      font-size: 0.82rem;
+    }
+
+    @media (max-width: 860px) {
+      .persona-card { grid-template-columns: 1fr; }
+      .persona-sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .two-col, .stories-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      .controls, .print-btn { display: none !important; }
+      .persona-card {
+        display: grid !important;
+        box-shadow: none;
+        break-after: page;
+        page-break-after: always;
+        margin-bottom: 0;
+      }
+      .persona-card:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <span class="badge-draft">Policy Evidence Interface · User Personas</span>
+        <h1>Policy Evidence Site — User Persona Profiles</h1>
+        <p>Four character profiles with user stories and matching Playwright tests, grounded in hands-on findings across policy &amp; research databases.</p>
+      </div>
+      <button class="print-btn" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <div class="research-banner">
+    <div class="research-box">
+      <strong>Core Research Findings Driving These Personas:</strong>
+      <div class="research-pills">
+        <span>Rigid organisation &amp; exact-keyword search traps</span>
+        <span>Strict copyright &amp; licence compliance</span>
+        <span>Outdated UI &amp; clunky search mechanics</span>
+        <span>Touch/tablet workflows, translation &amp; compliance filtering</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls" role="navigation" aria-label="Filter personas">
+    <div class="tabs">
+      <button class="tab-btn active" data-filter="all">All 4 Personas</button>
+      <button class="tab-btn" data-filter="researcher">1. Researcher — Priya</button>
+      <button class="tab-btn" data-filter="analyst">2. Policy Analyst — Liam</button>
+      <button class="tab-btn" data-filter="student">3. Student — Chloe</button>
+      <button class="tab-btn" data-filter="journalist">4. Journalist — Samira</button>
+    </div>
+  </div>
+
+  <main>
+    <!-- PERSONA 1: RESEARCHER -->
+    <article class="persona-card" data-theme="researcher">
+      <aside class="persona-sidebar">
+        <div class="portrait-wrap">
+          <img src="images/priya.jpg" alt="Portrait of Dr. Priya Subramanian, Academic Tech Policy Researcher" />
+        </div>
+        <div>
+          <span class="role-tag">Persona 1 · Academic Researcher</span>
+          <h2 class="persona-name">Dr. Priya Subramanian</h2>
+          <p class="persona-sub">Senior Research Fellow, Digital Governance</p>
+        </div>
+        <ul class="fact-list">
+          <li><span>Age</span><span>38</span></li>
+          <li><span>Location</span><span>Melbourne, AU</span></li>
+          <li><span>Organisation</span><span>Univ. of Melbourne</span></li>
+          <li><span>Devices</span><span>Touchscreen laptop &amp; tablet (200% zoom)</span></li>
+        </ul>
+        <div class="traits">
+          <h4>Profile Signals</h4>
+          <div class="trait-row">
+            <div class="trait-label"><span>Tech &amp; Tool Comfort</span><span>High</span></div>
+            <div class="bar"><i style="width: 88%"></i></div>
+          </div>
+          <div class="trait-row">
+            <div class="trait-label"><span>Copyright Sensitivity</span><span>Very High</span></div>
+            <div class="bar"><i style="width: 96%"></i></div>
+          </div>
+          <div class="trait-row">
+            <div class="trait-label"><span>Need for Touch Research Board</span><span>High</span></div>
+            <div class="bar"><i style="width: 90%"></i></div>
+          </div>
+        </div>
+        <div class="tools-box">
+          <h4>Daily Tools</h4>
+          <div class="chip-list">
+            <span class="chip">Zotero</span>
+            <span class="chip">Tablet / Stylus</span>
+            <span class="chip">APO / DSpace</span>
+            <span class="chip">Claude + MCP</span>
+          </div>
+        </div>
+      </aside>
+      <section class="persona-main">
+        <div class="headline-story">
+          <span class="headline-story-label">Primary User Story</span>
+          <strong>As an academic tech policy researcher</strong>, I want to discover related policy documents across jurisdictions, highlight passages to generate instant copyright-safe citations, and organise my notes and conversations on an on-site research board, <strong>so that</strong> I can run comparative reviews smoothly on my touchscreen laptop or tablet.
+        </div>
+        <div>
+          <h3 class="section-title">Character Bio</h3>
+          <p class="bio-text">
+            Priya leads comparative studies examining how Asia-Pacific and European governments regulate AI, privacy, and digital platforms. She blends peer-reviewed papers with government grey literature and frequently works on a touchscreen laptop or tablet at 150%–200% zoom. She needs structured metadata, access-safe related document suggestions, one-tap citation generation, and an organised on-site workspace.
+          </p>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <h3 class="section-title">Goals</h3>
+            <ul>
+              <li>Highlight text in a document and trigger an <strong>automatic citation</strong> option (respecting copyright/licence terms).</li>
+              <li>See <strong>suggested related documents</strong> with similar topics/keywords—strictly filtered within her access level.</li>
+              <li>Organise saved records, notes, and AI conversations on a <strong>touch-friendly on-site board/doc</strong>.</li>
+            </ul>
+          </div>
+          <div class="panel pain">
+            <h3 class="section-title">Frustrations</h3>
+            <ul>
+              <li>Rigid databases where searching “privacy” misses “Act on the Protection of Personal Information”.</li>
+              <li>Missing copyright terms and manual copy-paste citation errors.</li>
+              <li>Outdated UIs that don't work cleanly on tablets/touchscreen laptops or force juggling external note apps.</li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <h3 class="section-title">User Stories</h3>
+          <div class="stories-grid">
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-1.1 · Discovery</span>
+                <span class="status-pill live">Live Now</span>
+              </div>
+              <p>As a researcher, I want to search published evidence with plain keywords and open structured records quickly, so I don't waste time guessing exact agency titles.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-1.2 · Highlight-to-Cite</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As a researcher, I want to highlight text in a record and click an option to automatically generate a formatted citation with provenance and rights info, so I can cite accurately in one step.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-1.3 · Related Docs</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As a researcher viewing a document, I want suggestions for other documents with similar topics and keywords—strictly within my access level—so I discover related evidence safely.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-1.4 · Research Board</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As a researcher on a tablet or touchscreen laptop, I want an on-site board/doc to organise my saved records and research conversations cleanly in one place.</p>
+            </div>
+            <div class="story-card" style="grid-column: 1 / -1;">
+              <div class="story-header">
+                <span class="story-id">US-1.5 · Copyright, Draft Safety &amp; 200% Zoom</span>
+                <span class="status-pill live">Live Now</span>
+              </div>
+              <p>As a researcher, I want unpublished drafts hidden, copyright-unverified PDFs kept protected, and pages readable at 200% zoom (WCAG 2.2 AA) without horizontal overflow.</p>
+            </div>
+          </div>
+        </div>
+        <div class="pw-footer">
+          <span><strong>Playwright Spec:</strong> 3 live passing tests + 3 planned acceptance tests (highlight-to-cite, related docs, research board)</span>
+          <code>specs/persona-1-researcher.spec.ts</code>
+        </div>
+      </section>
+    </article>
+
+    <!-- PERSONA 2: POLICY ANALYST -->
+    <article class="persona-card" data-theme="analyst">
+      <aside class="persona-sidebar">
+        <div class="portrait-wrap">
+          <img src="images/liam.jpg" alt="Portrait of Liam Gallagher, Senior Government Policy Analyst" />
+        </div>
+        <div>
+          <span class="role-tag">Persona 2 · Policy Analyst</span>
+          <h2 class="persona-name">Liam Gallagher</h2>
+          <p class="persona-sub">Senior Policy Officer, Digital Economy &amp; Cyber</p>
+        </div>
+        <ul class="fact-list">
+          <li><span>Age</span><span>34</span></li>
+          <li><span>Location</span><span>Canberra, AU</span></li>
+          <li><span>Organisation</span><span>Federal Policy Dept.</span></li>
+          <li><span>Work Setup</span><span>Locked-down laptop, keyboard-first</span></li>
+        </ul>
+        <div class="traits">
+          <h4>Profile Signals</h4>
+          <div class="trait-row">
+            <div class="trait-label"><span>Deadline Pressure</span><span>Very High</span></div>
+            <div class="bar"><i style="width: 95%"></i></div>
+          </div>
+          <div class="trait-row">
+            <div class="trait-label"><span>Compliance-Standard Alignment</span><span>Very High</span></div>
+            <div class="bar"><i style="width: 94%"></i></div>
+          </div>
+          <div class="trait-row">
+            <div class="trait-label"><span>Multilingual Translation Need</span><span>High</span></div>
+            <div class="bar"><i style="width: 84%"></i></div>
+          </div>
+        </div>
+        <div class="tools-box">
+          <h4>Daily Tools</h4>
+          <div class="chip-list">
+            <span class="chip">Briefing Templates</span>
+            <span class="chip">Compliance Checklists</span>
+            <span class="chip">Keyboard Shortcuts</span>
+            <span class="chip">Approved AI / MCP</span>
+          </div>
+        </div>
+      </aside>
+      <section class="persona-main">
+        <div class="headline-story">
+          <span class="headline-story-label">Primary User Story</span>
+          <strong>As a senior government policy analyst</strong>, I want to rapidly find, translate, and filter published international policy documents against a specific list of compliance standards, <strong>so that</strong> I can deliver defensible, copyright-compliant ministerial briefs under tight deadlines.
+        </div>
+        <div>
+          <h3 class="section-title">Character Bio</h3>
+          <p class="bio-text">
+            Liam prepares urgent comparative policy briefs, Cabinet talking points, and regulatory impact notes. Because international collections (like the ANU Tech Policy Atlas, ~44% non-English) span Japanese, Chinese, Portuguese, German, and Korean statutes, he needs built-in translation support alongside a way to cater search results directly to his agency's compliance standards.
+          </p>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <h3 class="section-title">Goals</h3>
+            <ul>
+              <li>Find authoritative published policy evidence in under 60 seconds using keyboard-friendly search.</li>
+              <li><strong>Translate non-English policy PDFs/text</strong> on demand (within copyright/licence boundaries).</li>
+              <li>Provide a <strong>list of compliance standards</strong> (e.g., ISM, Privacy Act, ISO 27001, EU AI Act) to tailor search results directly to those standards.</li>
+            </ul>
+          </div>
+          <div class="panel pain">
+            <h3 class="section-title">Frustrations</h3>
+            <ul>
+              <li>Outdated, slow interfaces with hidden search bars and clunky navigation.</li>
+              <li>Hitting foreign-language PDFs with no translation workflow during an urgent brief.</li>
+              <li>Manually filtering dozens of generic results against departmental compliance frameworks.</li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <h3 class="section-title">User Stories</h3>
+          <div class="stories-grid">
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-2.1 · Fast Keyboard Search</span>
+                <span class="status-pill live">Live Now</span>
+              </div>
+              <p>As a policy analyst on deadline, I want to navigate and submit a keyword search using only Tab and Enter in under 5 seconds, so I can gather evidence rapidly.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-2.2 · PDF Translation</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As a policy analyst reviewing international regulation, I want an option to translate non-English policy PDFs or extracted text (subject to copyright rules), so I can assess foreign policy quickly.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-2.3 · Compliance Filter</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As a policy analyst, I want to enter or select a list of compliance standards so search results are catered and ranked to those standards, saving manual screening time.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-2.4 · Copyright &amp; MCP Auth</span>
+                <span class="status-pill live">Live Now</span>
+              </div>
+              <p>As a policy analyst on a locked-down laptop, I want clean copyright-safe metadata views and MCP OAuth discovery that blocks unauthenticated /mcp calls with HTTP 401.</p>
+            </div>
+          </div>
+        </div>
+        <div class="pw-footer">
+          <span><strong>Playwright Spec:</strong> 3 live passing tests + 2 planned acceptance tests (PDF translation, compliance-standard filter)</span>
+          <code>specs/persona-2-policy-analyst.spec.ts</code>
+        </div>
+      </section>
+    </article>
+
+    <!-- PERSONA 3: STUDENT -->
+    <article class="persona-card" data-theme="student">
+      <aside class="persona-sidebar">
+        <div class="portrait-wrap">
+          <img src="images/chloe.jpg" alt="Portrait of Chloe Tan, Honours Public Policy and Law Student" />
+        </div>
+        <div>
+          <span class="role-tag">Persona 3 · University Student</span>
+          <h2 class="persona-name">Chloe Tan</h2>
+          <p class="persona-sub">Final-Year Honours Student, Public Policy &amp; Law</p>
+        </div>
+        <ul class="fact-list">
+          <li><span>Age</span><span>22</span></li>
+          <li><span>Location</span><span>Canberra, AU</span></li>
+          <li><span>Institution</span><span>ANU</span></li>
+          <li><span>Devices</span><span>Laptop + Phone / Tablet</span></li>
+        </ul>
+        <div class="traits">
+          <h4>Profile Signals</h4>
+          <div class="trait-row">
+            <div class="trait-label"><span>Modern Web / Mobile Expectation</span><span>Very High</span></div>
+            <div class="bar"><i style="width: 94%"></i></div>
+          </div>
+          <div class="trait-row">
+            <div class="trait-label"><span>Need for Permissive Search</span><span>Very High</span></div>
+            <div class="bar"><i style="width: 92%"></i></div>
+          </div>
+          <div class="trait-row">
+            <div class="trait-label"><span>External Learning Resource Need</span><span>High</span></div>
+            <div class="bar"><i style="width: 86%"></i></div>
+          </div>
+        </div>
+        <div class="tools-box">
+          <h4>Daily Tools</h4>
+          <div class="chip-list">
+            <span class="chip">Google Docs</span>
+            <span class="chip">YouTube / Primers</span>
+            <span class="chip">Google Scholar</span>
+            <span class="chip">Mobile Browser</span>
+          </div>
+        </div>
+      </aside>
+      <section class="persona-main">
+        <div class="headline-story">
+          <span class="headline-story-label">Primary User Story</span>
+          <strong>As a university policy and law student</strong>, I want to toggle between strict and permissive search modes (strictly within my access level) and be pointed toward curated external resources like videos and web articles, <strong>so that</strong> I can explore new policy topics without hitting exact-keyword dead ends.
+        </div>
+        <div>
+          <h3 class="section-title">Character Bio</h3>
+          <p class="bio-text">
+            Chloe is writing a 15,000-word honours thesis on comparative online-safety and platform regulation. Unlike senior bureaucrats, she doesn't already know exact statutory titles or agency acronyms. She studies across her laptop and phone, needs forgiving search options that still respect access levels, and benefits from curated pointers to external explainer videos and articles.
+          </p>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <h3 class="section-title">Goals</h3>
+            <ul>
+              <li>Switch between <strong>Strict search</strong> (exact/all criteria) and <strong>Permissive search</strong> (matches even some tags/keywords), strictly within her access level.</li>
+              <li>Discover curated <strong>external sources not on the site</strong> (explainer videos, Google/web articles) for background context.</li>
+              <li>Read comfortably on mobile (390px) and recover gracefully whenever a query misses.</li>
+            </ul>
+          </div>
+          <div class="panel pain">
+            <h3 class="section-title">Frustrations</h3>
+            <ul>
+              <li>Exact-keyword traps that return “0 results” if one tag or phrase doesn't match verbatim.</li>
+              <li>Outdated layouts that break horizontally on phones or tablets.</li>
+              <li>Having no background explainers or external pointers when encountering unfamiliar policy terms.</li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <h3 class="section-title">User Stories</h3>
+          <div class="stories-grid">
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-3.1 · Strict vs. Permissive</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As a student, I want a toggle between Strict and Permissive search—where Permissive returns records matching even some of my tags/criteria while staying within my access level.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-3.2 · External Sources</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As a student learning a topic, I want pointers to curated external sources not hosted on the site (such as explainer videos and web/Google articles), so I can build context safely.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-3.3 · Friendly Entry &amp; Help</span>
+                <span class="status-pill live">Live Now</span>
+              </div>
+              <p>As a student new to policy databases, I want a clean, error-free homepage and clear zero-results guidance with an accessible “About searching” help page.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-3.4 · Mobile &amp; Safety</span>
+                <span class="status-pill live">Live Now</span>
+              </div>
+              <p>As a student on mobile and campus devices, I want clean 390px reflow with zero horizontal scrolling and admin/bulk tools cleanly blocked (403).</p>
+            </div>
+          </div>
+        </div>
+        <div class="pw-footer">
+          <span><strong>Playwright Spec:</strong> 4 live passing tests + 2 planned acceptance tests (strict/permissive toggle, external learning links)</span>
+          <code>specs/persona-3-student.spec.ts</code>
+        </div>
+      </section>
+    </article>
+
+    <!-- PERSONA 4: JOURNALIST -->
+    <article class="persona-card" data-theme="journalist">
+      <aside class="persona-sidebar">
+        <div class="portrait-wrap">
+          <img src="images/samira.jpg" alt="Portrait of Samira Al-Mansoor, Investigative Tech and Policy Journalist" />
+        </div>
+        <div>
+          <span class="role-tag">Persona 4 · Investigative Journalist</span>
+          <h2 class="persona-name">Samira Al-Mansoor</h2>
+          <p class="persona-sub">Technology &amp; Public Affairs Reporter</p>
+        </div>
+        <ul class="fact-list">
+          <li><span>Age</span><span>31</span></li>
+          <li><span>Location</span><span>Sydney, AU</span></li>
+          <li><span>Organisation</span><span>National News Desk</span></li>
+          <li><span>Workflow</span><span>Rapid fact-checking + legal review</span></li>
+        </ul>
+        <div class="traits">
+          <h4>Profile Signals</h4>
+          <div class="trait-row">
+            <div class="trait-label"><span>Verification Speed Needed</span><span>Very High</span></div>
+            <div class="bar"><i style="width: 96%"></i></div>
+          </div>
+          <div class="trait-row">
+            <div class="trait-label"><span>Copyright / Legal Caution</span><span>Very High</span></div>
+            <div class="bar"><i style="width: 94%"></i></div>
+          </div>
+          <div class="trait-row">
+            <div class="trait-label"><span>Tolerance for Draft Leaks</span><span>Zero</span></div>
+            <div class="bar"><i style="width: 100%"></i></div>
+          </div>
+        </div>
+        <div class="tools-box">
+          <h4>Daily Tools</h4>
+          <div class="chip-list">
+            <span class="chip">Newsroom CMS</span>
+            <span class="chip">FOI / Gov Portals</span>
+            <span class="chip">Fact-Check Desk</span>
+            <span class="chip">Primary Archives</span>
+          </div>
+        </div>
+      </aside>
+      <section class="persona-main">
+        <div class="headline-story">
+          <span class="headline-story-label">Primary User Story</span>
+          <strong>As an investigative tech and policy journalist</strong>, I want fast, reliable search that returns verified primary policy records with clear dates, publishers, source links, and copyright status, <strong>so that</strong> my fact-checking and legal teams can clear stories accurately before print or broadcast deadlines.
+        </div>
+        <div>
+          <h3 class="section-title">Character Bio</h3>
+          <p class="bio-text">
+            Samira investigates AI regulation, data privacy breaches, and digital platform law for a national newsroom. Racing against daily filing and broadcast deadlines, she relies on primary policy documents to fact-check official claims. Her newsroom's legal counsel strictly forbids republishing copyrighted third-party PDFs without permission and demands clear verification that every cited document is officially published.
+          </p>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <h3 class="section-title">Goals</h3>
+            <ul>
+              <li>Locate and verify a primary policy record within seconds under newsroom deadline pressure.</li>
+              <li>Confirm authoritative attribution (title, publisher, date, primary link) for the fact-checking desk.</li>
+              <li>Rely on a repository that enforces copyright strictly and never leaks unpublished working drafts.</li>
+            </ul>
+          </div>
+          <div class="panel pain">
+            <h3 class="section-title">Frustrations</h3>
+            <ul>
+              <li>Clunky, outdated portals that fail or stall when searching rapidly before press time.</li>
+              <li>Repositories that mix unvetted drafts with published records or expose internal notes.</li>
+              <li>Unclear copyright status on hosted PDFs that forces delays with newsroom legal review.</li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <h3 class="section-title">User Stories</h3>
+          <div class="stories-grid">
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-4.1 · Deadline Search</span>
+                <span class="status-pill live">Live Now</span>
+              </div>
+              <p>As a journalist on deadline, I want fast, reliable search returning matching published records with zero server errors, so I can verify claims before filing.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-4.2 · Source Attribution</span>
+                <span class="status-pill live">Live Now</span>
+              </div>
+              <p>As a journalist, I want clean headings, structured metadata, and traceable provenance on every record page so fact-checkers can verify primary sources.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-4.3 · Draft Confidentiality</span>
+                <span class="status-pill live">Live Now</span>
+              </div>
+              <p>As a journalist, I want unpublished drafts, review queues, and internal logs strictly blocked from public access so unverified draft text never leaks.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">US-4.4 · Copyright-Safe View</span>
+                <span class="status-pill live">Live Now</span>
+              </div>
+              <p>As a journalist working with legal review, I want clean, accessible, copyright-respecting metadata views without console errors or layout breakage.</p>
+            </div>
+          </div>
+        </div>
+        <div class="pw-footer">
+          <span><strong>Playwright Spec:</strong> 2 live passing tests (&lt;5s fact-check search, zero internal-note leaks, draft/log 403 guards, WCAG 2.2 AA)</span>
+          <code>specs/persona-4-journalist.spec.ts</code>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <script>
+    const buttons = document.querySelectorAll('.tab-btn');
+    const cards = document.querySelectorAll('.persona-card');
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        buttons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const filter = btn.dataset.filter;
+        cards.forEach((card) => {
+          card.classList.toggle('hidden', filter !== 'all' && card.dataset.theme !== filter);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

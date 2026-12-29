@@ -1,107 +1,152 @@
-# User Personas: Policy Evidence Interface Site
+# Policy Evidence Site — 4 User Personas & User Stories
 
-**Prepared for:** Harry Rolf (Shape Policy)  
-**Prepared by:** Amogh Agarwal (assisted by Gemini / Antigravity)  
-**Date:** 24 December 2026  
-**Basis:** Grounded in the research themes documented in `02-user-research-findings.md` (Lawrence et al. grey-literature surveys, Zittrain et al. link-rot findings, DSpace/IR librarian studies, practitioner community reports, GOV.UK accessibility personas, and the ANU Global Tech Policy Atlas audit).
-
-> **Methodological note:** These four personas are **proto-personas grounded in secondary research and repository telemetry**. Following NN/g and GOV.UK Service Manual guidance, they are designed to be refined and validated through direct interviews with practitioners (see outreach templates in `01-research-and-testing-plan.md`).
+**Prepared by:** Amogh Agarwal (from scratch, grounded in hands-on research of policy & evidence repositories)  
+**Updated:** 29 December 2026  
+**Companion visual page:** Open `personas-profiles.html` in any browser to view the illustrated character-profile cards with portraits (and print to PDF).
 
 ---
 
-## Persona 1 — Dr. Hannah Patel (Academic Policy Researcher)
+## Key Research Themes Shaping All 4 Personas
 
-- **Role & Context:** Senior Research Fellow in technology governance at an Australian university. Writes comparative literature reviews, parliamentary submissions, and grant applications combining peer-reviewed papers with international grey literature.
-- **Technical & Access Profile:** Heavy user of Zotero, Google Scholar, APO, and Claude/ChatGPT for literature synthesis. Uses a laptop with browser zoom set to **150%–200%** due to mild visual fatigue during long reading sessions; expects clean reflow, readable typography, and clear heading hierarchy.
-- **Jobs-to-Be-Done (JTBD):**
-  - *When I am conducting a comparative policy review across jurisdictions,* I want to search verified published policy records and inspect full Dublin Core metadata, identifiers, and provenance, *so that I can cite primary sources accurately without link rot or misattributed authors.*
-- **Key Goals:**
-  1. Discover relevant published policy documents by keyword without wading through unpublished drafts or duplicate entries.
-  2. Verify core citation details (`dc.title`, `dc.creator`, `dc.publisher`, `dc.date`, `dc.identifier` Handle/DOI, `dc.source`) and provenance before adding a source to Zotero.
-  3. Confirm `dc.rights` / reuse terms before quoting lengthy passages or running AI analysis on a document.
-- **Key Frustrations (from research):**
-  - Grey-literature PDFs with blank metadata (`Untitled.pdf`), missing publication dates, or wrong language tags.
-  - Broken agency URLs (404s) and ambiguous corporate vs. individual authorship.
-  - Repositories that bury citation details behind multi-click downloads or fail to clearly distinguish vetted records from drafts.
-- **Core Site Journeys (tested in `persona-1-researcher.spec.ts`):**
-  1. Land on the public site, confirm clean semantic navigation and WCAG 2.2 AA baseline (zero critical/serious `axe-core` issues, visible focus, 200% zoom reflow).
-  2. Search for a policy topic (e.g., via `/search/node`), open a published `publication` record, and verify title, Dublin Core metadata fields, and canonical source/identifier links are visible.
-  3. Confirm unpublished drafts (e.g., `needs_review` items) are strictly hidden from public browsing and search results.
-  4. Verify that clicking admin/ingest URLs as an unauthenticated researcher is cleanly denied (403) without exposing internal notes or drafts.
+Based on hands-on evaluation of existing policy databases and institutional repositories, four recurring issues stood out:
+1. **Rigid organisation & exact-keyword search traps:** Most sites organise reports inside narrow institutional taxonomies and require users to guess *almost the exact official title or jargon* to get relevant results.
+2. **Copyright & licensing risk:** Policy reports and grey literature frequently lack clear reuse licences; hosting or exposing third-party PDFs without explicit rights creates real copyright liability, and users themselves need clear licence cues before quoting or reusing material.
+3. **Outdated UI & clunky search mechanics:** Dense, legacy interfaces with hidden/duplicate search boxes, weak tablet/touch/mobile layouts, and poor scannability slow users down.
+4. **Trust, provenance & link stability:** Users need to know whether a document is a verified published record (not an unvetted draft), who published it, when it was issued, and where the authoritative primary source lives.
 
 ---
 
-## Persona 2 — Marcus Chen (Senior Government Policy Analyst)
+## Persona 1 — Dr. Priya Subramanian (Academic Tech Policy Researcher)
 
-- **Role & Context:** Senior Policy Officer in a state or federal digital-economy department. Frequently has **2 to 4 hours** to assemble an evidence brief or ministerial talking points on emerging tech regulation (AI safety, data protection, online harms).
-- **Technical & Access Profile:** Works primarily on a locked-down government laptop (often with strict browser/PDF policies and occasional **keyboard-only** navigation when jumping rapidly between briefing docs and tabs). Values scannable summaries, fast page loads, and zero clutter. Also experiments with approved AI assistants connected over MCP for rapid evidence lookups.
-- **Jobs-to-Be-Done (JTBD):**
-  - *When my director asks for an urgent briefing on how other countries regulate an emerging tech issue,* I want to quickly scan trustworthy published summaries, dates, jurisdictions, and source links, *so that I can defend every claim in my brief under scrutiny.*
-- **Key Goals:**
-  1. Find relevant published policy evidence in under 60 seconds using keyboard-friendly search and clear page headings.
-  2. Immediately judge timeliness (`dc.date`), authoritative source (`dc.publisher` / `dc.source`), and scope (`dc.description`) without downloading a 15 MB PDF first.
-  3. Trust that every record visible on the public site (or returned via MCP `search_evidence`) has passed editorial review and will not expose internal working drafts or restricted documents.
-- **Key Frustrations (from research):**
-  - Information overload and slow multi-site searching across fragmented agency portals.
-  - Citations that vanish when an overseas ministry redesigns its website.
-  - Ambiguous status — not knowing whether a document is an official published regulation, a tentative translation, or an unverified upload.
-- **Core Site Journeys (tested in `persona-2-policy-analyst.spec.ts`):**
-  1. Navigate from the homepage to search using keyboard-friendly controls (Tab/Enter, visible focus ring, logical skip-to-main-content link).
-  2. Execute a rapid search for a policy keyword, verify results render promptly with clear titles/links, and open a matching published publication.
-  3. Verify the publication page surfaces key trust cues (title, publication metadata, source/identifier) cleanly without broken images, console errors, or horizontal overflow on smaller viewports.
-  4. Verify MCP discovery endpoints (`/.well-known/oauth-protected-resource/mcp` or public route boundaries) behave predictably and never leak unauthenticated private data.
+- **Age:** 38 | **Location:** Melbourne, Australia
+- **Role:** Senior Research Fellow, Digital Governance & Regulation (University of Melbourne)
+- **Devices & Setup:** Laptop + touchscreen laptop / tablet at 150%–200% zoom
+- **Tech Comfort:** High (Zotero, Google Scholar, institutional repositories, Claude/MCP)
 
----
+### Headline User Story
+> **As an academic tech policy researcher**, I want to discover related policy documents across jurisdictions, highlight passages to generate instant copyright-safe citations, and organise my findings on an on-site research board, **so that** I can conduct thorough comparative reviews without fighting rigid keyword databases or scattered browser tabs.
 
-## Persona 3 — Claire O'Sullivan (Research & Repository Librarian / Metadata Specialist)
+### Character Profile & Background
+Priya leads comparative policy studies examining how governments across the Asia-Pacific and Europe regulate AI, data protection, and online platforms. She combines peer-reviewed literature with government grey literature (regulatory orders, discussion papers, parliamentary inquiries). She frequently works across a touchscreen laptop and tablet at 150%–200% zoom and keeps her citations strictly organised in Zotero.
 
-- **Role & Context:** Digital Repository & Metadata Librarian managing grey-literature collections (similar to ANU Open Research or APO). Responsible for ingesting new submissions, harvesting external OAI-PMH / DSpace feeds, preventing duplicate records, and ensuring copyright compliance.
-- **Technical & Access Profile:** Power user of DSpace, OAI-PMH, Dublin Core, CSV/OpenRefine, and Drupal admin forms. Expects clear field labels, explicit feedback on retention policies, predictable validation errors, and safe batch controls.
-- **Jobs-to-Be-Done (JTBD):**
-  - *When new reports arrive individually or in bulk from partner repositories,* I want to ingest them cleanly into unpublished drafts with duplicate detection and strict PDF copyright controls, *so that the catalogue grows steadily without storing infringing PDFs or publishing half-baked metadata.*
-- **Key Goals:**
-  1. Add a single report quickly via `/evidence/add` (URL, Handle, or PDF) and see the active **PDF Retention Policy** (`extract_and_delete` / `store_hidden` / `store_and_attach`) clearly stated before submitting.
-  2. Run controlled bulk harvests via `/evidence/bulk` (OAI-PMH `xoai`/`oai_dc`, DSpace 7 REST, or CSV upload) into unpublished `draft`/`needs_review`.
-  3. Catch duplicate submissions automatically (by source ID, URL, or checksum) rather than creating clutter.
-  4. Retain the ability to manually attach a cleared file on the standard Drupal edit form when copyright permission is confirmed.
-- **Key Frustrations (from research):**
-  - Self-archiving forms that publish unverified metadata directly to the live site.
-  - Repositories that force storing third-party PDFs despite ambiguous or blank `dc.rights`.
-  - Opaque batch imports that fail silently or duplicate hundreds of records on re-run.
-- **Core Site Journeys (tested in `persona-3-librarian.spec.ts`):**
-  1. Sign in as an authorised cataloguer/librarian and open `/evidence/add`.
-  2. Verify the active PDF retention policy banner is prominently displayed, test empty-submission validation (clear inline error message), and submit a new source into `draft` (confirming redirect to the review screen with `PDF stored: no` under `extract_and_delete` and unpublished status).
-  3. Re-submit the exact same source URL/ID to confirm duplicate detection warns the librarian and matches the existing draft without creating a duplicate node.
-  4. Open `/evidence/bulk`, verify all three bulk ingest modes (**OAI-PMH**, **DSpace 7 REST**, **CSV Upload**) toggle their respective fields cleanly, and run a small offline CSV batch (2 rows) into `needs_review` with clear summary reporting.
+### Goals
+- Discover relevant published policy documents without needing to guess exact agency wording, and immediately see **suggested related documents** sharing similar topics/keywords (strictly within her access level).
+- **Highlight text** inside a record/document and trigger an **automatic citation** option (with structured Dublin Core metadata and clear copyright/licence status).
+- Organise saved documents, notes, and AI/research conversations cleanly in an **on-site research board / workspace doc**, optimised for **tablets and touchscreen laptops**.
+
+### Frustrations
+- Legacy repositories where typing `"privacy"` misses a report titled *"Act on the Protection of Personal Information"* because search only matches exact terms.
+- Blank or ambiguous copyright notices—she must not breach third-party copyright in published academic work.
+- Having to manually copy citations and juggle separate note apps while reading on a tablet or touchscreen laptop.
+
+### User Stories
+1. **US-1.1 (Keyword & Topic Discovery — *Live*):** *As an academic researcher, I want to search published policy evidence using plain-language keywords and immediately open structured records, so that I don't waste time guessing exact agency titles.*
+2. **US-1.2 (Highlight-to-Cite — *Proposed Feature*):** *As an academic researcher, I want to highlight a passage of text and select an option to automatically generate a formatted citation (including title, author/publisher, date, identifier, and rights status), so that I can cite accurately without manual copy-paste errors.*
+3. **US-1.3 (Access-Scoped Related Document Suggestions — *Proposed Feature*):** *As an academic researcher viewing a document, I want the site to suggest other documents sharing similar topics and keywords—strictly limited to records within my access level—so that I uncover relevant cross-jurisdictional evidence without leaking restricted items.*
+4. **US-1.4 (Touch-Friendly On-Site Research Board / Doc — *Proposed Feature*):** *As an academic researcher working on tablets and touchscreen laptops, I want an on-site board/document workspace where I can pin records and organise my research notes and conversations cleanly, so that all my synthesis stays in one convenient place.*
+5. **US-1.5 (Copyright, Draft Safety & 200% Zoom Readability — *Live*):** *As an academic researcher, I want unpublished drafts hidden, copyright-unverified PDFs kept protected, and pages readable at 200% zoom (WCAG 2.2 AA), so that my research stays compliant and comfortable.*
 
 ---
 
-## Persona 4 — David Nguyen (Editorial Reviewer & AI-Assisted Site Administrator)
+## Persona 2 — Liam Gallagher (Senior Government Policy Analyst)
 
-- **Role & Context:** Managing Editor and technical steward for Shape Policy's evidence platform. Reviews drafts prepared by librarians, harvesters, or AI assistants (Claude via MCP), verifies licence/rights compliance, publishes approved records, and governs MCP automation safety.
-- **Technical & Access Profile:** Comfortable in Drupal admin UIs, OAuth/MCP settings, and AI assistants. Cares deeply about **auditability**, **human-in-the-loop control**, and having a fast **kill-switch** if an AI tool misbehaves.
-- **Jobs-to-Be-Done (JTBD):**
-  - *When drafts arrive from bulk harvests or AI-assisted cataloguing,* I want to inspect extracted front-matter text alongside Dublin Core metadata and a 5-point QA/licence scorecard — and control exactly which steps AI tools are allowed to perform — *so that published evidence is accurate, legally safe, and always under human control.*
-- **Key Goals:**
-  1. Triage pending drafts quickly in `/admin/content/evidence-review` using state filters (`Pending`, `Needs review`, `Draft`, `Published`, `Archived`), QA scores, and `dc.rights` badges.
-  2. Open `/admin/content/evidence-review/{nid}` to verify AI-generated descriptions and language/date fixes side-by-side against extracted front-matter text, add/verify `dc.rights`, and approve, return to draft, or archive.
-  3. Configure autonomy modes (Manual / AI Assisted / Automated), PDF retention policy, explicit `dc.rights` PDF gating, individual MCP tool switches, and the **Emergency Manual Override** kill-switch in `/admin/config/system/policy-evidence-interface-settings`.
-- **Key Frustrations (from research):**
-  - "Black-box" AI automation without an audit trail, side-by-side source verification, or an immediate way to pause automated writes.
-  - Having to jump across three different Drupal config pages to toggle MCP tools, rate limits, and workflow rules.
-  - Accidentally publishing records with dead source URLs or unverified copyright status.
-- **Core Site Journeys (tested in `persona-4-editor-admin.spec.ts`):**
-  1. Open `/admin/content/evidence-review`, verify toolbar links, status filters (`pending`, `needs_review`, `draft`, `published`, `archived`), QA score column, and `dc.rights` indicators.
-  2. Open a draft on `/admin/content/evidence-review/{nid}`, verify the side-by-side layout (Source & Extracted Text + Dublin Core & 5-Point QA Scorecard + Citation), record a review note and `dc.rights`, and test transitioning `draft` → `needs_review` → `published` → `archived` (cleanup).
-  3. Open `/admin/config/system/policy-evidence-interface-settings`, verify the **Emergency Manual Override** kill-switch, Steps 1–3 mode selectors, **PDF Retention Policy** radios (`extract_and_delete`, `store_hidden`, `store_and_attach`), explicit `dc.rights` checkbox, and **MCP Tool Enable/Disable Controls** section, toggle and verify settings persist (then cleanly restore original settings).
+- **Age:** 34 | **Location:** Canberra, Australia
+- **Role:** Senior Policy Officer, Digital Economy & Cyber Policy Division
+- **Devices & Setup:** Locked-down government laptop, keyboard-first workflow
+- **Tech Comfort:** Moderate–High (MS Word, keyboard shortcuts, approved AI/MCP tools)
+
+### Headline User Story
+> **As a senior government policy analyst**, I want to quickly find, translate, and filter published international policy documents against a specific list of compliance standards, **so that** I can deliver defensible, copyright-compliant ministerial briefs under tight deadlines.
+
+### Character Profile & Background
+Liam drafts rapid comparative briefs, Cabinet talking points, and regulatory impact notes for senior executives. Because international policy collections (such as the ANU Tech Policy Atlas, where ~44% of records are non-English) include key legislation in Japanese, Chinese, Portuguese, German, and Korean, he often needs quick translations alongside his agency's compliance checklists. He works on a restricted government laptop and values fast keyboard navigation and governed MCP access.
+
+### Goals
+- Locate authoritative published policy evidence in under 60 seconds using fast keyboard-friendly search.
+- **Translate non-English policy PDFs/documents** (when permitted by copyright/licence rules) so international regulations can be compared quickly.
+- **Supply a list of compliance standards** (e.g., ISM, Privacy Act, ISO 27001, EU AI Act) so search results are **tailored and prioritised to those standards**.
+- Rely on strict OAuth/MCP access controls and copyright-safe metadata views.
+
+### Frustrations
+- Outdated, slow repository UIs with hidden/duplicate search bars and clunky navigation.
+- Finding a critical overseas regulation only to hit a language barrier with no built-in translation support.
+- Manually cross-checking dozens of search hits against departmental compliance frameworks under a 2-hour deadline.
+
+### User Stories
+1. **US-2.1 (Rapid Keyboard Search — *Live*):** *As a policy analyst on a tight deadline, I want to navigate and run a keyword search using only the keyboard (Tab + Enter) with results returning in under 5 seconds, so that I can gather evidence fast.*
+2. **US-2.2 (On-Demand PDF / Document Translation — *Proposed Feature*):** *As a policy analyst comparing international regulations, I want an option to translate non-English policy PDFs or extracted text (subject to copyright/licence permissions), so that I can review foreign legislation without leaving the site.*
+3. **US-2.3 (Compliance-Standard-Tailored Results — *Proposed Feature*):** *As a policy analyst, I want to enter or select a list of compliance standards (e.g., ISO 27001, Privacy Act, EU AI Act) so the site caters and ranks search results against those standards, saving hours of manual screening.*
+4. **US-2.4 (Copyright-Safe Metadata & Governed MCP Access — *Live*):** *As a policy analyst on a locked-down government device, I want clean metadata-first views without improperly re-hosted PDFs, and MCP endpoints that enforce OAuth discovery while blocking unauthenticated `/mcp` calls with HTTP 401.*
 
 ---
 
-## Persona-to-Playwright Coverage Matrix
+## Persona 3 — Chloe Tan (Honours Public Policy & Law Student)
 
-| # | Persona | Primary Role | Access / Context Need | Key Routes Tested | Playwright Spec |
-|---|---|---|---|---|---|
-| 1 | **Dr. Hannah Patel** | Academic Policy Researcher | 200% zoom reflow, WCAG 2.2 AA scan, citation accuracy | `/`, `/search/node`, `/node/{published}`, `/evidence/add` (403 check) | `persona-1-researcher.spec.ts` |
-| 2 | **Marcus Chen** | Senior Government Policy Analyst | Keyboard-only navigation, fast scanning, trust cues | `/`, `/search/node`, `/node/{published}`, `/.well-known/oauth-protected-resource/mcp` | `persona-2-policy-analyst.spec.ts` |
-| 3 | **Claire O'Sullivan** | Research & Repository Librarian | Clear policy banners, validation, deduplication, bulk modes | `/evidence/add`, `/evidence/bulk` (OAI-PMH, DSpace, CSV), `/admin/content/evidence-review` | `persona-3-librarian.spec.ts` |
-| 4 | **David Nguyen** | Editorial Reviewer & Site Admin | Side-by-side audit, QA scorecard, kill-switch & MCP toggles | `/admin/content/evidence-review`, `/admin/content/evidence-review/{nid}`, `/admin/config/system/policy-evidence-interface-settings` | `persona-4-editor-admin.spec.ts` |
+- **Age:** 22 | **Location:** Canberra, Australia
+- **Role:** Final-Year Honours Student in Public Policy & Law (Australian National University)
+- **Devices & Setup:** Laptop + smartphone / tablet on campus
+- **Tech Comfort:** High on modern web/mobile apps; low familiarity with archaic library query syntax
+
+### Headline User Story
+> **As a university policy and law student**, I want to toggle between strict and permissive search modes (within my access level) and be pointed toward helpful external learning resources like videos and articles, **so that** I can explore unfamiliar policy topics without getting trapped by exact-keyword dead ends.
+
+### Character Profile & Background
+Chloe is researching comparative online-safety and platform-governance legislation for her 15,000-word honours thesis. Unlike senior bureaucrats, she does not already know exact statutory titles or institutional acronyms. She works across her laptop and phone and wants modern, forgiving search controls, clear mobile layouts, and reputable external primers that help her understand complex regulations without breaching copyright.
+
+### Goals
+- Switch between **Strict search** (exact/all terms & tags) and **Permissive search** (broader matches returning documents that share *even some* of the chosen tags or criteria), **always strictly within her access level**.
+- Receive curated pointers to **external sources not hosted on the site** (such as explainer videos, reputable web/Google Scholar articles, and official guides) when building background understanding.
+- Read clean, modern pages on mobile/narrow viewports and cite primary sources responsibly.
+
+### Frustrations
+- Rigid databases where missing one exact term or tag returns `"0 results"` and leaves students stuck.
+- Outdated, cramped layouts that break horizontally on phones or tablets.
+- Having to bounce back and forth between the repository, YouTube, and Google just to understand what a policy framework means, while worrying about copyright and citation rules.
+
+### User Stories
+1. **US-3.1 (Strict vs. Permissive Search Toggle — *Proposed Feature*):** *As a student who may not know exact statutory titles, I want an option to choose between Strict search (all criteria match) and Permissive search (returns results matching even some of my tags/keywords)—strictly respecting my access level—so that I don't miss relevant documents.*
+2. **US-3.2 (External Learning Pointers — *Proposed Feature*):** *As a student building background knowledge on a topic, I want the site to point me toward curated external sources not hosted on the site (such as explainer videos and relevant web/Google articles), so that I can learn context quickly while the site stays copyright-safe.*
+3. **US-3.3 (Friendly Entry & Zero-Results Recovery — *Live*):** *As a student new to policy databases, I want a clean, error-free homepage and helpful zero-results feedback with an accessible "About searching" guide whenever a narrow query misses.*
+4. **US-3.4 (Mobile Readability & Read-Only Safety — *Live*):** *As a student studying across devices, I want pages to reflow cleanly at 390px mobile width with zero horizontal overflow, and admin/bulk editorial pages cleanly blocked.*
+
+---
+
+## Persona 4 — Samira Al-Mansoor (Investigative Tech & Policy Journalist)
+
+- **Age:** 31 | **Location:** Sydney, Australia
+- **Role:** Technology & Public Affairs Reporter (National News Desk)
+- **Devices & Setup:** Newsroom desktop + mobile browser on the go
+- **Tech Comfort:** High (FOI/government portals, fact-checking tools, rapid browser workflows)
+
+### Headline User Story
+> **As an investigative tech and policy journalist**, I want fast, reliable search that returns verified primary policy records with clear dates, publishers, source links, and copyright status, **so that** my fact-checking and legal teams can clear stories accurately before print or broadcast deadlines.
+
+### Character Profile & Background
+Samira covers AI governance, privacy breaches, and digital platform regulation for a national newsroom. She works under tight daily filing deadlines and relies on primary policy documents to fact-check ministerial claims and corporate press releases. Her newsroom's legal team is strict about copyright clearance (never republishing copyrighted third-party PDFs verbatim without permission) and verifying that a document is officially published rather than an internal draft.
+
+### Goals
+- Quickly locate and verify a primary policy record by keyword or jurisdiction before a broadcast/print deadline.
+- Confirm authoritative provenance (publisher, issue date, persistent identifier/source link) so fact-checkers can trace every claim.
+- Know with certainty that the site exposes only vetted, published records—never unapproved internal drafts or uncopyrighted full-text dumps.
+
+### Frustrations
+- Clunky, slow government/policy portals where basic searches take multiple clicks or error out under deadline.
+- Ambiguous publication status—worrying whether a linked document is an official release, a draft, or an unverified translation.
+- Repositories that hide source URLs or dump copyrighted PDFs with no licence information, triggering legal review delays.
+
+### User Stories
+1. **US-4.1 (Deadline Fact-Check Search — *Live*):** *As an investigative journalist on deadline, I want fast, reliable search that returns matching published policy records cleanly with zero server errors, so that I can verify claims quickly.*
+2. **US-4.2 (Primary Source & Attribution Clarity — *Live*):** *As a journalist, I want each record page to present a clear heading, structured metadata, and traceable provenance/source information, so that my fact-checking desk can confirm the primary source.*
+3. **US-4.3 (Strict Draft & Admin Confidentiality — *Live*):** *As a journalist relying on verified public sources, I want unpublished drafts, review queues, and internal activity logs strictly blocked from public access and search, so that unverified draft text never leaks.*
+4. **US-4.4 (Copyright-Compliant Clean Presentation — *Live*):** *As a journalist working with newsroom legal counsel, I want the site to respect copyright (no unauthorised third-party PDF hosting when rights are unclear) and render clean, accessible text without console errors or layout breakage.*
+
+---
+
+## Persona-to-Playwright Test Coverage
+
+| Persona | Role | Live Tests (Passing Now) | Planned Feature Acceptance Tests (`test.fixme`) | Playwright Spec File |
+|---|---|---|---|---|
+| **Dr. Priya Subramanian** | Academic Tech Policy Researcher | Search & record cues, draft/403 isolation, 200% zoom + WCAG 2.2 AA | Highlight-to-cite, access-scoped related docs, touch-friendly research board | `playwright/specs/persona-1-researcher.spec.ts` |
+| **Liam Gallagher** | Senior Government Policy Analyst | Keyboard Tab + <5s Enter search, metadata view, MCP OAuth / 401 guard | On-demand PDF translation, compliance-standards filter/ranking | `playwright/specs/persona-2-policy-analyst.spec.ts` |
+| **Chloe Tan** | Honours Public Policy & Law Student | Homepage + WCAG 2.2 AA, zero-results & search help, 390px mobile reflow, 403 guards | Strict vs. permissive search toggle (access-scoped), curated external videos/articles | `playwright/specs/persona-3-student.spec.ts` |
+| **Samira Al-Mansoor** | Investigative Tech & Policy Journalist | <5s fact-check search + zero internal-note leaks + WCAG 2.2 AA, review queue & log 403 guards | — *(all 4 core stories already verified live)* | `playwright/specs/persona-4-journalist.spec.ts` |

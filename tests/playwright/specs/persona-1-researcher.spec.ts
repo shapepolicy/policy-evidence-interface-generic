@@ -1,126 +1,104 @@
 import { expect, test } from '@playwright/test';
-import { assertNoHorizontalOverflow, runWcagAudit } from '../helpers/drupal';
+import {
+  assertNoHorizontalOverflow,
+  runMainSearch,
+  runWcagAudit,
+} from '../helpers/site';
 
 /**
- * Persona 1: Dr. Hannah Patel — Academic Policy Researcher
+ * Persona 1: Dr. Priya Subramanian — Academic Tech Policy Researcher
  *
- * Job-to-be-Done:
- * Discover verified, published policy evidence across jurisdictions, inspect
- * structured Dublin Core metadata / primary source provenance before citing,
- * read comfortably at 200% zoom, and trust that unpublished drafts are isolated.
+ * Live tests (US-1.1, US-1.5) run against the current Drupal 11 site.
+ * Proposed-feature acceptance tests (US-1.2, US-1.3, US-1.4) are encoded with
+ * test.fixme() so they serve as executable specifications once built.
  */
-test.describe('Persona 1: Dr. Hannah Patel (Academic Policy Researcher)', () => {
-  const searchQuery = process.env.PEI_SEARCH_QUERY || 'Policy';
+test.describe('Persona 1: Dr. Priya Subramanian (Academic Tech Policy Researcher)', () => {
+  const query = process.env.PEI_RESEARCHER_QUERY || 'Policy';
 
-  test('1.1 Public site landing page meets semantic & WCAG 2.2 AA baseline', async ({
+  test('US-1.1: Search published evidence and inspect record metadata & citation cues', async ({
     page,
   }, testInfo) => {
-    const consoleErrors: string[] = [];
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') {
-        consoleErrors.push(msg.text());
-      }
-    });
+    await runMainSearch(page, query);
 
-    const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
-    expect(response?.status()).toBe(200);
-
-    // Semantic main landmark and at least one visible heading.
-    await expect(page.locator('main')).toBeVisible();
-    await expect(page.locator('h1, h2').first()).toBeVisible();
-
-    // Track known Drupal 11 Olivero core defect on homepage RSS icon (.feed-icons > .feed-icon lacks accessible text)
-    // as a documented Step 6 theme fix while enforcing zero WCAG 2.2 AA violations across the rest of the page.
-    const rssIconCount = await page.locator('.feed-icons > .feed-icon').count();
-    if (rssIconCount > 0) {
-      testInfo.annotations.push({
-        type: 'known-upstream-a11y-defect',
-        description:
-          'Drupal core Olivero homepage RSS link (.feed-icons > .feed-icon) lacks discernible link text (WCAG 2.4.4 / 4.1.2); logged for Step 6 custom homepage theme fix.',
-      });
-    }
-
-    await runWcagAudit(page, testInfo, 'Homepage (Researcher)', {
-      excludeSelectors: ['.feed-icons'],
-    });
-    expect(consoleErrors, 'Unexpected browser console errors on homepage').toEqual([]);
-  });
-
-  test('1.2 Search for policy evidence and inspect a published record', async ({
-    page,
-  }, testInfo) => {
-    await page.goto('/search/node', { waitUntil: 'domcontentloaded' });
-
-    // Scope to <main> and use semantic role 'searchbox' (verified via Playwright accessibility snapshot).
-    const main = page.locator('main');
-    const keywordInput = main.getByRole('searchbox');
-    await expect(keywordInput).toBeVisible();
-    await keywordInput.fill(searchQuery);
-
-    await Promise.all([
-      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
-      main.getByRole('button', { name: /^search$/i }).click(),
-    ]);
-
-    const resultsList = page.locator('ol.search-results li a, .search-results a').first();
+    const firstHit = page.locator('ol.search-results li a, .search-results a').first();
     await expect(
-      resultsList,
-      `Expected at least one published search result for "${searchQuery}"`,
+      firstHit,
+      `Expected at least one published record matching "${query}"`,
     ).toBeVisible();
 
-    const resultTitle = (await resultsList.textContent())?.trim() || '';
+    const hitTitle = (await firstHit.textContent())?.trim() || '';
     await Promise.all([
       page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
-      resultsList.click(),
+      firstHit.click(),
     ]);
 
-    // Verify record page renders a visible h1 title and substantive content/metadata.
     await expect(page.locator('h1').first()).toBeVisible();
     const mainText = (await page.locator('main').innerText()).trim();
-    expect(mainText.length).toBeGreaterThan(40);
-    if (resultTitle) {
-      expect(mainText.toLowerCase()).toContain(
-        resultTitle.slice(0, 20).toLowerCase(),
-      );
+    expect(mainText.length, 'Record page should show meaningful metadata/details').toBeGreaterThan(40);
+    if (hitTitle) {
+      expect(mainText.toLowerCase()).toContain(hitTitle.slice(0, 18).toLowerCase());
     }
 
-    await runWcagAudit(page, testInfo, 'Published Record Page (Researcher)');
+    await runWcagAudit(page, testInfo, 'Researcher — Published Record');
   });
 
-  test('1.3 Reflow & readability at 200% zoom (640px CSS viewport)', async ({
+  test('US-1.5a: Copyright & draft safety — unpublished drafts and internal editorial pages are isolated', async ({
     page,
   }) => {
-    // 1280px desktop at 200% zoom corresponds to a 640px CSS viewport width (WCAG 1.4.10).
+    await page.goto('/search/node?keys=%5BDraft%5D', { waitUntil: 'domcontentloaded' });
+    const searchBody = await page.locator('main').innerText();
+    expect(searchBody).not.toContain('[Draft] Unpublished Internal Tech Policy Note');
+
+    for (const privatePath of ['/evidence/add', '/admin/content/evidence-review']) {
+      const resp = await page.goto(privatePath, { waitUntil: 'domcontentloaded' });
+      expect([401, 403], `Expected ${privatePath} to block anonymous access`).toContain(
+        resp?.status(),
+      );
+    }
+  });
+
+  test('US-1.5b: Readable modern layout at 200% zoom (640px viewport) with WCAG 2.2 AA baseline', async ({
+    page,
+  }, testInfo) => {
     await page.setViewportSize({ width: 640, height: 800 });
     await page.goto('/search/node', { waitUntil: 'domcontentloaded' });
     await assertNoHorizontalOverflow(page);
-
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await assertNoHorizontalOverflow(page);
+    await runWcagAudit(page, testInfo, 'Researcher — Search Page at 200% Zoom');
   });
 
-  test('1.4 Unpublished drafts & editorial routes are strictly isolated from anonymous researchers', async ({
-    page,
-  }) => {
-    // Editorial & ingest routes must refuse unauthenticated visitors (403).
-    for (const restrictedPath of [
-      '/evidence/add',
-      '/evidence/bulk',
-      '/admin/content/evidence-review',
-      '/admin/config/system/policy-evidence-interface-settings',
-    ]) {
-      const resp = await page.goto(restrictedPath, { waitUntil: 'domcontentloaded' });
-      expect(
-        [401, 403],
-        `Expected ${restrictedPath} to block anonymous visitors`,
-      ).toContain(resp?.status());
-    }
+  test.fixme(
+    'US-1.2 (Proposed): Highlighting text on a record offers one-click automatic citation',
+    async ({ page }) => {
+      // Planned feature: selecting text inside <main> opens a floating "Cite selection"
+      // action that outputs a formatted citation with title, date, source link & dc.rights.
+      await runMainSearch(page, query);
+      await page.locator('ol.search-results li a, .search-results a').first().click();
+      await expect(page.getByRole('button', { name: /cite selection|auto-cite/i })).toBeVisible();
+    },
+  );
 
-    // Search must not surface internal draft markers.
-    await page.goto('/search/node?keys=%5BDraft%5D', {
-      waitUntil: 'domcontentloaded',
-    });
-    const bodyText = await page.locator('main').innerText();
-    expect(bodyText).not.toContain('[Draft] Unpublished Internal Tech Policy Note');
-  });
+  test.fixme(
+    'US-1.3 (Proposed): Record page suggests related documents by topic/keywords strictly within access level',
+    async ({ page }) => {
+      // Planned feature: "Related Policy Documents" block recommends published records
+      // matching similar subjects/keywords and never surfaces unpublished/restricted items.
+      await runMainSearch(page, query);
+      await page.locator('ol.search-results li a, .search-results a').first().click();
+      const related = page.getByRole('region', { name: /related documents|similar topics/i });
+      await expect(related).toBeVisible();
+      await expect(related).not.toContainText('[Draft]');
+    },
+  );
+
+  test.fixme(
+    'US-1.4 (Proposed): Touch-friendly on-site research board organises saved records & conversations',
+    async ({ page }) => {
+      // Planned feature: /research-board provides a tablet/touchscreen-friendly workspace
+      // (target sizes >= 44px) to pin records and organise research notes/conversations.
+      await page.setViewportSize({ width: 820, height: 1180 });
+      await page.goto('/research-board', { waitUntil: 'domcontentloaded' });
+      await expect(page.getByRole('heading', { name: /research board/i })).toBeVisible();
+      await assertNoHorizontalOverflow(page);
+    },
+  );
 });

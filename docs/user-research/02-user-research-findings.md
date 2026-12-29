@@ -64,6 +64,12 @@ Before designing personas or Playwright test journeys for the Drupal Policy Evid
 - Across `r/AskAcademia`, `r/libraries`, and `#LibrarySky`, researchers and librarians increasingly pair Zotero/aggregators with LLM front-matter extraction (reading pages 1–3 of a PDF to draft titles, dates, abstracts, and subjects) — **provided** a human can inspect the extracted source text side-by-side and retain full override control.
 - Policy analysts want AI tools that cite **verified, published records with stable links** rather than hallucinating citations or pulling unvetted drafts.
 
+### Theme 8 — Direct Hands-On Database Audit Findings (Amogh Agarwal, Dec 2026)
+Hands-on evaluation of existing policy and research repositories reinforced three high-impact UX priorities that directly shaped our final 4 personas and feature roadmap:
+- **Exact-keyword search rigidity:** Most databases organise material inside rigid taxonomies where users must enter *almost the exact official wording* to retrieve relevant documents—hurting students and cross-disciplinary researchers. **Proposed UX response:** an explicit **Strict vs. Permissive search toggle** (returning partial tag/keyword matches in Permissive mode while strictly enforcing user access levels) plus **access-scoped related document suggestions**.
+- **Strict copyright & licensing compliance:** Unclear reuse terms remain a major blocker across grey-literature databases. **Proposed UX response:** preserve `extract_and_delete` PDF retention by default, keep unpublished drafts and unverified PDFs protected, surface explicit rights status inside **highlight-to-cite** citations, and link students to **curated external learning sources** (videos, Google/web articles) rather than improperly hosting third-party material.
+- **Outdated UI & workflow friction:** Legacy search screens, poor tablet/touchscreen ergonomics, foreign-language barriers, and manual compliance screening slow down researchers, analysts, students, and journalists alike. **Proposed UX response:** a modern responsive UI (verified at 390px mobile and 200% zoom), a **touch-friendly on-site research board/doc**, **on-demand PDF translation** (where copyright allows), and **compliance-standard-tailored search filtering**.
+
 ---
 
 ## 3. Summary of Evidence-to-Feature Alignment

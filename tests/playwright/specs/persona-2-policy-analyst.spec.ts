@@ -1,45 +1,18 @@
 import { expect, test } from '@playwright/test';
-import { assertNoHorizontalOverflow, runWcagAudit } from '../helpers/drupal';
+import { assertNoHorizontalOverflow, runWcagAudit } from '../helpers/site';
 
 /**
- * Persona 2: Marcus Chen — Senior Government Policy Analyst
+ * Persona 2: Liam Gallagher — Senior Government Policy Analyst
  *
- * Job-to-be-Done:
- * Rapidly find trustworthy, published policy evidence under ministerial
- * briefing deadlines using keyboard-efficient navigation, scannable summaries,
- * and verifiable MCP discovery boundaries.
+ * Live tests (US-2.1, US-2.4) verify rapid keyboard search, clean metadata views,
+ * and governed MCP OAuth / 401 boundaries.
+ * Proposed-feature acceptance tests (US-2.2, US-2.3) capture PDF translation and
+ * compliance-standard result filtering via test.fixme().
  */
-test.describe('Persona 2: Marcus Chen (Senior Government Policy Analyst)', () => {
-  const briefingKeyword = process.env.PEI_ANALYST_QUERY || 'Cyber';
+test.describe('Persona 2: Liam Gallagher (Senior Government Policy Analyst)', () => {
+  const briefingTopic = process.env.PEI_ANALYST_QUERY || 'Cyber';
 
-  test('2.1 Keyboard-only navigation & skip-to-main-content support', async ({
-    page,
-  }) => {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-
-    // First Tab should land on a focusable element (typically Drupal's "Skip to main content").
-    await page.keyboard.press('Tab');
-    const firstFocused = await page.evaluate(() => {
-      const el = document.activeElement as HTMLElement | null;
-      return el ? { tag: el.tagName, text: (el.innerText || el.textContent || '').trim() } : null;
-    });
-    expect(firstFocused).not.toBeNull();
-    expect(['A', 'BUTTON', 'INPUT']).toContain(firstFocused?.tag);
-
-    // Tab 5 more times to confirm focus moves without getting trapped.
-    const visited = new Set<string>();
-    for (let i = 0; i < 6; i++) {
-      await page.keyboard.press('Tab');
-      const sig = await page.evaluate(() => {
-        const el = document.activeElement as HTMLElement | null;
-        return el ? `${el.tagName}:${(el.textContent || '').trim().slice(0, 30)}` : 'NONE';
-      });
-      visited.add(sig);
-    }
-    expect(visited.size, 'Keyboard focus appears trapped on a single element').toBeGreaterThan(2);
-  });
-
-  test('2.2 Rapid briefing search via keyboard Enter completes cleanly and quickly', async ({
+  test('US-2.1: Keyboard-only Tab traversal & rapid Enter-key briefing search', async ({
     page,
   }, testInfo) => {
     const serverErrors: string[] = [];
@@ -49,14 +22,25 @@ test.describe('Persona 2: Marcus Chen (Senior Government Policy Analyst)', () =>
       }
     });
 
-    await page.goto('/search/node', { waitUntil: 'domcontentloaded' });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
 
+    const focusedElements = new Set<string>();
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab');
+      const sig = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        return el ? `${el.tagName}:${(el.textContent || '').trim().slice(0, 25)}` : 'NONE';
+      });
+      focusedElements.add(sig);
+    }
+    expect(focusedElements.size, 'Keyboard focus appears trapped').toBeGreaterThan(2);
+
+    await page.goto('/search/node', { waitUntil: 'domcontentloaded' });
     const startMs = Date.now();
-    // Scope to <main> using semantic role 'searchbox' so keyboard focus targets the visible /search/node input.
-    const input = page.locator('main').getByRole('searchbox');
-    await expect(input).toBeVisible();
-    await input.focus();
-    await page.keyboard.type(briefingKeyword);
+    const searchbox = page.locator('main').getByRole('searchbox');
+    await expect(searchbox).toBeVisible();
+    await searchbox.focus();
+    await page.keyboard.type(briefingTopic);
     await Promise.all([
       page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
       page.keyboard.press('Enter'),
@@ -65,46 +49,74 @@ test.describe('Persona 2: Marcus Chen (Senior Government Policy Analyst)', () =>
 
     testInfo.annotations.push({
       type: 'performance',
-      description: `Keyword search ("${briefingKeyword}") completed in ${elapsedMs}ms`,
+      description: `Analyst keyboard search ("${briefingTopic}") completed in ${elapsedMs}ms`,
     });
-    expect(elapsedMs, 'Search took longer than 5 seconds').toBeLessThan(5000);
-    expect(serverErrors, 'Unexpected 5xx responses during search').toEqual([]);
-
-    await runWcagAudit(page, testInfo, 'Search Results (Policy Analyst)');
+    expect(elapsedMs, 'Search exceeded 5-second briefing threshold').toBeLessThan(5000);
+    expect(serverErrors, 'Unexpected 5xx errors during search').toEqual([]);
     await assertNoHorizontalOverflow(page);
+    await runWcagAudit(page, testInfo, 'Policy Analyst — Search Results');
+  });
 
-    // If matching results exist, open the first one and verify scannable heading + metadata.
-    const firstResult = page.locator('ol.search-results li a, .search-results a').first();
-    if (await firstResult.isVisible().catch(() => false)) {
+  test('US-2.4a: Open a matching brief and verify clean copyright-safe metadata view', async ({
+    page,
+  }) => {
+    await page.goto(`/search/node?keys=${encodeURIComponent(briefingTopic)}`, {
+      waitUntil: 'domcontentloaded',
+    });
+
+    const firstLink = page.locator('ol.search-results li a, .search-results a').first();
+    if (await firstLink.isVisible().catch(() => false)) {
       await Promise.all([
         page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
-        firstResult.click(),
+        firstLink.click(),
       ]);
       await expect(page.locator('h1').first()).toBeVisible();
       await assertNoHorizontalOverflow(page);
     }
   });
 
-  test('2.3 MCP OAuth discovery works cleanly while unauthenticated /mcp calls are blocked', async ({
+  test('US-2.4b: MCP OAuth discovery advertises scopes while unauthenticated /mcp returns 401', async ({
     request,
   }) => {
-    // Public RFC 9728 protected-resource metadata endpoint must advertise OAuth servers & scopes.
-    const metaResp = await request.get('/.well-known/oauth-protected-resource/mcp');
-    expect(metaResp.status()).toBe(200);
-    const meta = await metaResp.json();
-    expect(Array.isArray(meta.authorization_servers)).toBe(true);
-    expect(Array.isArray(meta.scopes_supported)).toBe(true);
-    expect(meta.scopes_supported).toContain('policy_evidence:read');
+    const wellKnown = await request.get('/.well-known/oauth-protected-resource/mcp');
+    expect(wellKnown.status()).toBe(200);
+    const body = await wellKnown.json();
+    expect(Array.isArray(body.authorization_servers)).toBe(true);
+    expect(body.scopes_supported).toContain('policy_evidence:read');
 
-    // Direct JSON-RPC call to /mcp without Bearer token must return 401.
-    const mcpResp = await request.post('/mcp', {
+    const unauthMcp = await request.post('/mcp', {
       data: {
         jsonrpc: '2.0',
         id: 1,
         method: 'tools/call',
-        params: { name: 'tool_api__search_evidence', arguments: { query: 'policy' } },
+        params: { name: 'tool_api__search_evidence', arguments: { query: 'cyber' } },
       },
     });
-    expect(mcpResp.status()).toBe(401);
+    expect(unauthMcp.status()).toBe(401);
   });
+
+  test.fixme(
+    'US-2.2 (Proposed): Non-English policy PDF/document offers on-demand translation (respecting dc.rights)',
+    async ({ page }) => {
+      // Planned feature: records tagged with a non-English dc.language expose a
+      // "Translate to English" control when permitted by copyright/licence rules.
+      await page.goto('/search/node?keys=Portuguese', { waitUntil: 'domcontentloaded' });
+      await page.locator('ol.search-results li a, .search-results a').first().click();
+      await expect(page.getByRole('button', { name: /translate/i })).toBeVisible();
+    },
+  );
+
+  test.fixme(
+    'US-2.3 (Proposed): Supplying compliance standards tailors and ranks search results accordingly',
+    async ({ page }) => {
+      // Planned feature: /search/node includes a "Compliance standards" input/selector
+      // (e.g. ISO 27001, Privacy Act, EU AI Act) that tailors and annotates matching results.
+      await page.goto('/search/node', { waitUntil: 'domcontentloaded' });
+      const standardsField = page.getByLabel(/compliance standards/i);
+      await expect(standardsField).toBeVisible();
+      await standardsField.fill('ISO 27001, Privacy Act');
+      await page.locator('main').getByRole('button', { name: /^search$/i }).click();
+      await expect(page.locator('ol.search-results, .search-results')).toBeVisible();
+    },
+  );
 });
