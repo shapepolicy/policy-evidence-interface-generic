@@ -32,6 +32,7 @@ Priya leads comparative policy studies examining how governments across the Asia
 ### Goals
 - Discover relevant published policy documents without needing to guess exact agency wording, and immediately see **suggested related documents** sharing similar topics/keywords (strictly within her access level).
 - **Highlight text** inside a record/document and trigger an **automatic citation** option (with structured Dublin Core metadata and clear copyright/licence status).
+- **Bulk export** a set of search or board results as **BibTeX / RIS / CSV** to import directly into **Zotero** or **NVivo** for systematic literature reviews.
 - Organise saved documents, notes, and AI/research conversations cleanly in an **on-site research board / workspace doc**, optimised for **tablets and touchscreen laptops**.
 
 ### Frustrations
@@ -44,39 +45,42 @@ Priya leads comparative policy studies examining how governments across the Asia
 2. **US-1.2 (Highlight-to-Cite — *Proposed Feature*):** *As an academic researcher, I want to highlight a passage of text and select an option to automatically generate a formatted citation (including title, author/publisher, date, identifier, and rights status), so that I can cite accurately without manual copy-paste errors.*
 3. **US-1.3 (Access-Scoped Related Document Suggestions — *Proposed Feature*):** *As an academic researcher viewing a document, I want the site to suggest other documents sharing similar topics and keywords—strictly limited to records within my access level—so that I uncover relevant cross-jurisdictional evidence without leaking restricted items.*
 4. **US-1.4 (Touch-Friendly On-Site Research Board / Doc — *Proposed Feature*):** *As an academic researcher working on tablets and touchscreen laptops, I want an on-site board/document workspace where I can pin records and organise my research notes and conversations cleanly, so that all my synthesis stays in one convenient place.*
-5. **US-1.5 (Copyright, Draft Safety & 200% Zoom Readability — *Live*):** *As an academic researcher, I want unpublished drafts hidden, copyright-unverified PDFs kept protected, and pages readable at 200% zoom (WCAG 2.2 AA), so that my research stays compliant and comfortable.*
+5. **US-1.5 (Bulk Citation & Dataset Export — *Proposed Feature*):** *As an academic researcher conducting a systematic review, I want to bulk-export a filtered set of published records as BibTeX, RIS, or CSV (metadata + persistent identifiers + rights status), so that I can import the entire batch straight into Zotero or NVivo without saving items one by one.*
+6. **US-1.6 (Copyright, Draft Safety & 200% Zoom Readability — *Live*):** *As an academic researcher, I want unpublished drafts hidden, copyright-unverified PDFs kept protected, and pages readable at 200% zoom (WCAG 2.2 AA), so that my research stays compliant and comfortable.*
 
 ---
 
-## Persona 2 — Liam Gallagher (Senior Government Policy Analyst)
+## Persona 2 — Liam Gallagher (EL1 Senior Policy Officer, Australian Public Service)
 
-- **Age:** 34 | **Location:** Canberra, Australia
-- **Role:** Senior Policy Officer, Digital Economy & Cyber Policy Division
-- **Devices & Setup:** Locked-down government laptop, keyboard-first workflow
-- **Tech Comfort:** Moderate–High (MS Word, keyboard shortcuts, approved AI/MCP tools)
+- **Age:** 34 | **Location:** Canberra, ACT, Australia
+- **Role:** Executive Level 1 (EL1) Senior Policy Officer, Digital Economy & Cyber Policy (Commonwealth Department, Australian Public Service)
+- **Devices & Setup:** Locked-down APS corporate laptop (PSPF / ACSC ISM managed), keyboard-first workflow
+- **Tech Comfort:** Moderate–High (MS Word Ministerial templates, Excel evidence matrices, keyboard shortcuts, approved AI/MCP tools)
 
 ### Headline User Story
-> **As a senior government policy analyst**, I want to quickly find, translate, and filter published international policy documents against a specific list of compliance standards, **so that** I can deliver defensible, copyright-compliant ministerial briefs under tight deadlines.
+> **As an APS EL1 senior policy officer preparing Question Time Briefs, Senate Estimates packs, and Ministerial submissions**, I want to rapidly find, translate, filter against Australian & international compliance standards, and bulk-export verified public policy records as a briefing table, **so that** my advice survives EL2/Deputy Secretary sign-off, FOI requests, and Parliamentary Library scrutiny on tight deadlines.
 
 ### Character Profile & Background
-Liam drafts rapid comparative briefs, Cabinet talking points, and regulatory impact notes for senior executives. Because international policy collections (such as the ANU Tech Policy Atlas, where ~44% of records are non-English) include key legislation in Japanese, Chinese, Portuguese, German, and Korean, he often needs quick translations alongside his agency's compliance checklists. He works on a restricted government laptop and values fast keyboard navigation and governed MCP access.
+Liam works in a Commonwealth department in Canberra where the daily rhythm is driven by **Parliamentary sitting weeks**, **Question Time Briefs (QTBs)**, **Senate Estimates** preparation, **Inter-Departmental Committees (IDCs)**, and **National Cabinet** papers. Every brief he writes passes through a strict APS clearance chain (`EL1 → EL2 → Assistant Secretary → Deputy Secretary → Minister's Office`) and must adhere to the **APS Values** (impartial, apolitical, evidence-based) and remain auditable under **Freedom of Information (FOI)** and **Parliamentary Library** checks. Working under the **Protective Security Policy Framework (PSPF)** and **ACSC Information Security Manual (ISM)** on a locked-down government laptop, he avoids downloading unvetted third-party PDFs, frequently compares Commonwealth vs. State/Territory and Five Eyes/OECD/Indo-Pacific policy (where ~44% of ANU Atlas items are non-English), and wants to export clean evidence tables straight into Word/Excel briefing appendices.
 
 ### Goals
-- Locate authoritative published policy evidence in under 60 seconds using fast keyboard-friendly search.
-- **Translate non-English policy PDFs/documents** (when permitted by copyright/licence rules) so international regulations can be compared quickly.
-- **Supply a list of compliance standards** (e.g., ISM, Privacy Act, ISO 27001, EU AI Act) so search results are **tailored and prioritised to those standards**.
-- Rely on strict OAuth/MCP access controls and copyright-safe metadata views.
+- Locate authoritative published policy evidence in under 60 seconds using fast keyboard-friendly search during Parliamentary sitting weeks.
+- **Translate non-English policy PDFs/documents** (when permitted by copyright/licence rules) to compare Indo-Pacific and OECD regulations quickly.
+- **Supply a list of compliance standards** (e.g., ACSC ISM, PSPF, Privacy Act 1988, Essential Eight, ISO 27001, EU AI Act) so search results are **tailored and prioritised to those standards**.
+- **Bulk export a filtered set of records (CSV / Word-ready citation matrix)** to paste directly into an Excel comparison sheet or Ministerial/Senate Estimates briefing appendix.
+- Rely on strict OAuth/MCP access controls and copyright-safe metadata views compatible with APS ICT security rules.
 
 ### Frustrations
-- Outdated, slow repository UIs with hidden/duplicate search bars and clunky navigation.
-- Finding a critical overseas regulation only to hit a language barrier with no built-in translation support.
-- Manually cross-checking dozens of search hits against departmental compliance frameworks under a 2-hour deadline.
+- Outdated, slow repository UIs with hidden/duplicate search bars when a Minister's Office asks for a QTB update in 90 minutes.
+- Hitting foreign-language legislation with no built-in translation workflow when preparing an Indo-Pacific/OECD comparative table for an IDC.
+- Copying citations one by one into a Senate Estimates evidence matrix instead of exporting a clean batch with verified persistent URLs (critical for FOI auditability).
 
 ### User Stories
-1. **US-2.1 (Rapid Keyboard Search — *Live*):** *As a policy analyst on a tight deadline, I want to navigate and run a keyword search using only the keyboard (Tab + Enter) with results returning in under 5 seconds, so that I can gather evidence fast.*
-2. **US-2.2 (On-Demand PDF / Document Translation — *Proposed Feature*):** *As a policy analyst comparing international regulations, I want an option to translate non-English policy PDFs or extracted text (subject to copyright/licence permissions), so that I can review foreign legislation without leaving the site.*
-3. **US-2.3 (Compliance-Standard-Tailored Results — *Proposed Feature*):** *As a policy analyst, I want to enter or select a list of compliance standards (e.g., ISO 27001, Privacy Act, EU AI Act) so the site caters and ranks search results against those standards, saving hours of manual screening.*
-4. **US-2.4 (Copyright-Safe Metadata & Governed MCP Access — *Live*):** *As a policy analyst on a locked-down government device, I want clean metadata-first views without improperly re-hosted PDFs, and MCP endpoints that enforce OAuth discovery while blocking unauthenticated `/mcp` calls with HTTP 401.*
+1. **US-2.1 (Rapid Keyboard Search — *Live*):** *As an APS policy officer on a Question Time Brief deadline, I want to navigate and run a keyword search using only the keyboard (Tab + Enter) with results returning in under 5 seconds, so that I can gather evidence fast.*
+2. **US-2.2 (On-Demand PDF / Document Translation — *Proposed Feature*):** *As an APS policy officer comparing Indo-Pacific and OECD regulations, I want an option to translate non-English policy PDFs or extracted text (subject to copyright/licence permissions), so that I can review foreign legislation without leaving my locked-down browser.*
+3. **US-2.3 (Compliance-Standard-Tailored Results — *Proposed Feature*):** *As an APS policy officer, I want to enter or select a list of compliance standards (e.g., ACSC ISM, PSPF, Privacy Act, ISO 27001, EU AI Act) so the site caters and ranks search results against those standards, saving hours of manual screening.*
+4. **US-2.4 (Bulk Briefing-Pack Export — *Proposed Feature*):** *As an APS policy officer preparing a Senate Estimates pack or Ministerial appendix, I want to bulk-export a filtered set of verified records as CSV or a clean citation table (with persistent source links and licence status), so that I can drop them straight into Excel/Word for EL2 and Deputy Secretary clearance.*
+5. **US-2.5 (Copyright-Safe Metadata & Governed MCP Access — *Live*):** *As an APS policy officer under PSPF/ISM ICT controls, I want clean metadata-first views without improperly re-hosted PDFs, and MCP endpoints that enforce OAuth discovery while blocking unauthenticated `/mcp` calls with HTTP 401.*
 
 ---
 
@@ -137,8 +141,9 @@ Samira covers AI governance, privacy breaches, and digital platform regulation f
 ### User Stories
 1. **US-4.1 (Deadline Fact-Check Search — *Live*):** *As an investigative journalist on deadline, I want fast, reliable search that returns matching published policy records cleanly with zero server errors, so that I can verify claims quickly.*
 2. **US-4.2 (Primary Source & Attribution Clarity — *Live*):** *As a journalist, I want each record page to present a clear heading, structured metadata, and traceable provenance/source information, so that my fact-checking desk can confirm the primary source.*
-3. **US-4.3 (Strict Draft & Admin Confidentiality — *Live*):** *As a journalist relying on verified public sources, I want unpublished drafts, review queues, and internal activity logs strictly blocked from public access and search, so that unverified draft text never leaks.*
-4. **US-4.4 (Copyright-Compliant Clean Presentation — *Live*):** *As a journalist working with newsroom legal counsel, I want the site to respect copyright (no unauthorised third-party PDF hosting when rights are unclear) and render clean, accessible text without console errors or layout breakage.*
+3. **US-4.3 (Bulk Timeline / Fact-Check Export — *Proposed Feature*):** *As an investigative journalist tracking a multi-year regulatory story, I want to bulk-export a filtered set of primary policy records as CSV (title, publisher, date, source URL, rights status), so that I can build a verifiable chronological timeline in Google Sheets for my editor and legal desk.*
+4. **US-4.4 (Strict Draft & Admin Confidentiality — *Live*):** *As a journalist relying on verified public sources, I want unpublished drafts, review queues, and internal activity logs strictly blocked from public access and search, so that unverified draft text never leaks.*
+5. **US-4.5 (Copyright-Compliant Clean Presentation — *Live*):** *As a journalist working with newsroom legal counsel, I want the site to respect copyright (no unauthorised third-party PDF hosting when rights are unclear) and render clean, accessible text without console errors or layout breakage.*
 
 ---
 

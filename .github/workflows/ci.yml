@@ -55,11 +55,16 @@ jobs:
           composer create-project "drupal/recommended-project:${{ matrix.drupal }}" "$RUNNER_TEMP/drupal" --no-install
           cd "$RUNNER_TEMP/drupal"
           rm -f composer.lock
+          # Use drupal/core directly instead of core-recommended so patched
+          # transitive security releases (e.g. masterminds/html5 >=2.15.1)
+          # resolve cleanly without bypassing Composer's security advisory policy.
+          composer remove drupal/core-recommended --no-update
           composer config minimum-stability alpha
           composer config prefer-stable true
           composer config --no-plugins allow-plugins.symfony/runtime true
           composer config repositories.policy-evidence-interface path "$GITHUB_WORKSPACE"
           composer require \
+            "drupal/core:${{ matrix.drupal }}" \
             "drush/drush:${{ matrix.drush }}" \
             "drupal/mcp_server:2.0.0-beta9" \
             "drupal/mcp_server_oauth:1.0.0-alpha4" \

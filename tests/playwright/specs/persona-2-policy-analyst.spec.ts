@@ -2,14 +2,14 @@ import { expect, test } from '@playwright/test';
 import { assertNoHorizontalOverflow, runWcagAudit } from '../helpers/site';
 
 /**
- * Persona 2: Liam Gallagher — Senior Government Policy Analyst
+ * Persona 2: Liam Gallagher — EL1 Senior Policy Officer (Australian Public Service)
  *
- * Live tests (US-2.1, US-2.4) verify rapid keyboard search, clean metadata views,
+ * Live tests (US-2.1, US-2.5) verify rapid keyboard search, clean metadata views,
  * and governed MCP OAuth / 401 boundaries.
- * Proposed-feature acceptance tests (US-2.2, US-2.3) capture PDF translation and
- * compliance-standard result filtering via test.fixme().
+ * Proposed-feature acceptance tests (US-2.2, US-2.3, US-2.4) capture PDF
+ * translation, compliance-standard filtering, and bulk briefing-pack export.
  */
-test.describe('Persona 2: Liam Gallagher (Senior Government Policy Analyst)', () => {
+test.describe('Persona 2: Liam Gallagher (APS Senior Policy Analyst)', () => {
   const briefingTopic = process.env.PEI_ANALYST_QUERY || 'Cyber';
 
   test('US-2.1: Keyboard-only Tab traversal & rapid Enter-key briefing search', async ({
@@ -49,15 +49,15 @@ test.describe('Persona 2: Liam Gallagher (Senior Government Policy Analyst)', ()
 
     testInfo.annotations.push({
       type: 'performance',
-      description: `Analyst keyboard search ("${briefingTopic}") completed in ${elapsedMs}ms`,
+      description: `APS analyst keyboard search ("${briefingTopic}") completed in ${elapsedMs}ms`,
     });
-    expect(elapsedMs, 'Search exceeded 5-second briefing threshold').toBeLessThan(5000);
+    expect(elapsedMs, 'Search exceeded 5-second QTB threshold').toBeLessThan(5000);
     expect(serverErrors, 'Unexpected 5xx errors during search').toEqual([]);
     await assertNoHorizontalOverflow(page);
-    await runWcagAudit(page, testInfo, 'Policy Analyst — Search Results');
+    await runWcagAudit(page, testInfo, 'APS Policy Analyst — Search Results');
   });
 
-  test('US-2.4a: Open a matching brief and verify clean copyright-safe metadata view', async ({
+  test('US-2.5a: Open a matching brief and verify clean copyright-safe metadata view', async ({
     page,
   }) => {
     await page.goto(`/search/node?keys=${encodeURIComponent(briefingTopic)}`, {
@@ -75,7 +75,7 @@ test.describe('Persona 2: Liam Gallagher (Senior Government Policy Analyst)', ()
     }
   });
 
-  test('US-2.4b: MCP OAuth discovery advertises scopes while unauthenticated /mcp returns 401', async ({
+  test('US-2.5b: MCP OAuth discovery advertises scopes while unauthenticated /mcp returns 401', async ({
     request,
   }) => {
     const wellKnown = await request.get('/.well-known/oauth-protected-resource/mcp');
@@ -98,8 +98,6 @@ test.describe('Persona 2: Liam Gallagher (Senior Government Policy Analyst)', ()
   test.fixme(
     'US-2.2 (Proposed): Non-English policy PDF/document offers on-demand translation (respecting dc.rights)',
     async ({ page }) => {
-      // Planned feature: records tagged with a non-English dc.language expose a
-      // "Translate to English" control when permitted by copyright/licence rules.
       await page.goto('/search/node?keys=Portuguese', { waitUntil: 'domcontentloaded' });
       await page.locator('ol.search-results li a, .search-results a').first().click();
       await expect(page.getByRole('button', { name: /translate/i })).toBeVisible();
@@ -107,16 +105,24 @@ test.describe('Persona 2: Liam Gallagher (Senior Government Policy Analyst)', ()
   );
 
   test.fixme(
-    'US-2.3 (Proposed): Supplying compliance standards tailors and ranks search results accordingly',
+    'US-2.3 (Proposed): Supplying compliance standards (ACSC ISM, PSPF, Privacy Act) tailors and ranks results',
     async ({ page }) => {
-      // Planned feature: /search/node includes a "Compliance standards" input/selector
-      // (e.g. ISO 27001, Privacy Act, EU AI Act) that tailors and annotates matching results.
       await page.goto('/search/node', { waitUntil: 'domcontentloaded' });
       const standardsField = page.getByLabel(/compliance standards/i);
       await expect(standardsField).toBeVisible();
-      await standardsField.fill('ISO 27001, Privacy Act');
+      await standardsField.fill('ACSC ISM, Privacy Act, ISO 27001');
       await page.locator('main').getByRole('button', { name: /^search$/i }).click();
       await expect(page.locator('ol.search-results, .search-results')).toBeVisible();
+    },
+  );
+
+  test.fixme(
+    'US-2.4 (Proposed): APS analyst can bulk-export filtered records as a CSV or Word-ready Senate Estimates citation matrix',
+    async ({ page }) => {
+      await page.goto(`/search/node?keys=${encodeURIComponent(briefingTopic)}`, {
+        waitUntil: 'domcontentloaded',
+      });
+      await expect(page.getByRole('button', { name: /export csv|export briefing table/i })).toBeVisible();
     },
   );
 });

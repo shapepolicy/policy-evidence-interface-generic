@@ -8,9 +8,9 @@ import {
 /**
  * Persona 1: Dr. Priya Subramanian — Academic Tech Policy Researcher
  *
- * Live tests (US-1.1, US-1.5) run against the current Drupal 11 site.
- * Proposed-feature acceptance tests (US-1.2, US-1.3, US-1.4) are encoded with
- * test.fixme() so they serve as executable specifications once built.
+ * Live tests (US-1.1, US-1.6) run against the current Drupal 11 site.
+ * Proposed-feature acceptance tests (US-1.2, US-1.3, US-1.4, US-1.5) are encoded
+ * with test.fixme() so they serve as executable specifications once built.
  */
 test.describe('Persona 1: Dr. Priya Subramanian (Academic Tech Policy Researcher)', () => {
   const query = process.env.PEI_RESEARCHER_QUERY || 'Policy';
@@ -42,7 +42,7 @@ test.describe('Persona 1: Dr. Priya Subramanian (Academic Tech Policy Researcher
     await runWcagAudit(page, testInfo, 'Researcher — Published Record');
   });
 
-  test('US-1.5a: Copyright & draft safety — unpublished drafts and internal editorial pages are isolated', async ({
+  test('US-1.6a: Copyright & draft safety — unpublished drafts and internal editorial pages are isolated', async ({
     page,
   }) => {
     await page.goto('/search/node?keys=%5BDraft%5D', { waitUntil: 'domcontentloaded' });
@@ -57,7 +57,7 @@ test.describe('Persona 1: Dr. Priya Subramanian (Academic Tech Policy Researcher
     }
   });
 
-  test('US-1.5b: Readable modern layout at 200% zoom (640px viewport) with WCAG 2.2 AA baseline', async ({
+  test('US-1.6b: Readable modern layout at 200% zoom (640px viewport) with WCAG 2.2 AA baseline', async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width: 640, height: 800 });
@@ -69,8 +69,6 @@ test.describe('Persona 1: Dr. Priya Subramanian (Academic Tech Policy Researcher
   test.fixme(
     'US-1.2 (Proposed): Highlighting text on a record offers one-click automatic citation',
     async ({ page }) => {
-      // Planned feature: selecting text inside <main> opens a floating "Cite selection"
-      // action that outputs a formatted citation with title, date, source link & dc.rights.
       await runMainSearch(page, query);
       await page.locator('ol.search-results li a, .search-results a').first().click();
       await expect(page.getByRole('button', { name: /cite selection|auto-cite/i })).toBeVisible();
@@ -80,8 +78,6 @@ test.describe('Persona 1: Dr. Priya Subramanian (Academic Tech Policy Researcher
   test.fixme(
     'US-1.3 (Proposed): Record page suggests related documents by topic/keywords strictly within access level',
     async ({ page }) => {
-      // Planned feature: "Related Policy Documents" block recommends published records
-      // matching similar subjects/keywords and never surfaces unpublished/restricted items.
       await runMainSearch(page, query);
       await page.locator('ol.search-results li a, .search-results a').first().click();
       const related = page.getByRole('region', { name: /related documents|similar topics/i });
@@ -93,12 +89,18 @@ test.describe('Persona 1: Dr. Priya Subramanian (Academic Tech Policy Researcher
   test.fixme(
     'US-1.4 (Proposed): Touch-friendly on-site research board organises saved records & conversations',
     async ({ page }) => {
-      // Planned feature: /research-board provides a tablet/touchscreen-friendly workspace
-      // (target sizes >= 44px) to pin records and organise research notes/conversations.
       await page.setViewportSize({ width: 820, height: 1180 });
       await page.goto('/research-board', { waitUntil: 'domcontentloaded' });
       await expect(page.getByRole('heading', { name: /research board/i })).toBeVisible();
       await assertNoHorizontalOverflow(page);
+    },
+  );
+
+  test.fixme(
+    'US-1.5 (Proposed): Researcher can bulk-export a filtered set of records as BibTeX, RIS, or CSV into Zotero/NVivo',
+    async ({ page }) => {
+      await runMainSearch(page, query);
+      await expect(page.getByRole('button', { name: /export results|bulk export/i })).toBeVisible();
     },
   );
 });

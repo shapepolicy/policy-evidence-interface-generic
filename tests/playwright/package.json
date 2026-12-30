@@ -1,15 +1,20 @@
 {
   "name": "pei-personas-review-playwright",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Playwright E2E & WCAG 2.2 AA persona test suites (Researcher, Policy Analyst, Student, Journalist) for the Policy Evidence Interface site.",
+  "description": "Playwright E2E & WCAG 2.2 AA persona test suites (4 External + 3 Internal personas) for the Policy Evidence Interface site.",
   "scripts": {
     "test": "playwright test",
     "test:headed": "playwright test --headed",
+    "test:external": "playwright test specs/persona-1-researcher.spec.ts specs/persona-2-policy-analyst.spec.ts specs/persona-3-student.spec.ts specs/persona-4-journalist.spec.ts",
+    "test:internal": "playwright test specs/persona-5-editors-assistant.spec.ts specs/persona-6-reviewer.spec.ts specs/persona-7-editor.spec.ts",
     "test:researcher": "playwright test specs/persona-1-researcher.spec.ts",
     "test:analyst": "playwright test specs/persona-2-policy-analyst.spec.ts",
     "test:student": "playwright test specs/persona-3-student.spec.ts",
     "test:journalist": "playwright test specs/persona-4-journalist.spec.ts",
+    "test:assistant": "playwright test specs/persona-5-editors-assistant.spec.ts",
+    "test:reviewer": "playwright test specs/persona-6-reviewer.spec.ts",
+    "test:editor": "playwright test specs/persona-7-editor.spec.ts",
     "report": "playwright show-report"
   },
   "devDependencies": {

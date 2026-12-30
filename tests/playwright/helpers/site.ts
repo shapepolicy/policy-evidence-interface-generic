@@ -2,6 +2,32 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 
 /**
+ * Returns true if editor/internal credentials were provided via env vars.
+ */
+export function hasInternalAuth(): boolean {
+  return Boolean(process.env.PEI_USER && process.env.PEI_PASS);
+}
+
+/**
+ * Signs into Drupal via /user/login for internal persona tests.
+ */
+export async function loginAsInternalUser(page: Page): Promise<void> {
+  const user = process.env.PEI_USER;
+  const pass = process.env.PEI_PASS;
+  if (!user || !pass) {
+    throw new Error('Set PEI_USER and PEI_PASS to run internal persona tests.');
+  }
+  await page.goto('/user/login', { waitUntil: 'domcontentloaded' });
+  await page.getByLabel(/username/i).fill(user);
+  await page.getByLabel(/password/i).fill(pass);
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+    page.getByRole('button', { name: /log in/i }).click(),
+  ]);
+  await expect(page).not.toHaveURL(/\/user\/login$/);
+}
+
+/**
  * Runs an axe-core WCAG 2.0 / 2.1 / 2.2 Level AA audit.
  * Fails on critical/serious violations and logs moderate/minor advisories.
  */

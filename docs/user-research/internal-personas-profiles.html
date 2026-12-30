@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Policy Evidence Site — Internal User Persona Profiles</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --ink: #162032;
+      --muted: #526075;
+      --border: #dde3ec;
+      --accent-1: #0284c7;
+      --accent-2: #4f46e5;
+      --accent-3: #0f766e;
+      --warn-bg: #fff8eb;
+      --warn-border: #f59e0b;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --plan-bg: #eef2ff;
+      --plan-text: #3730a3;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(22, 32, 50, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    header.topbar {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 28px 24px;
+      border-bottom: 4px solid #0f766e;
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .topbar h1 { margin: 0 0 6px; font-size: 1.7rem; letter-spacing: -0.02em; }
+    .topbar p { margin: 0; color: #cbd5e1; font-size: 0.96rem; max-width: 700px; }
+    .badge-top {
+      display: inline-block;
+      background: #ccfbf1;
+      color: #115e59;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+    .print-btn {
+      border: 1px solid #0f766e;
+      background: #0f766e;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .print-btn:hover { background: #115e59; }
+    .research-banner, .controls {
+      max-width: 1120px;
+      margin: 18px auto 0;
+      padding: 0 24px;
+    }
+    .research-box {
+      background: var(--warn-bg);
+      border: 1px solid #fde68a;
+      border-left: 5px solid var(--warn-border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 0.92rem;
+    }
+    .research-box strong { color: #92400e; }
+    .research-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .research-pills span {
+      background: #ffffff;
+      border: 1px solid #fcd34d;
+      color: #78350f;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    main {
+      max-width: 1120px;
+      margin: 22px auto 48px;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .persona-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 310px 1fr;
+    }
+    .persona-card.hidden { display: none; }
+    .persona-sidebar {
+      padding: 26px 24px;
+      background: #f8fafc;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    [data-theme="assistant"] .persona-sidebar { border-top: 6px solid var(--accent-1); }
+    [data-theme="reviewer"] .persona-sidebar { border-top: 6px solid var(--accent-2); }
+    [data-theme="editor"] .persona-sidebar { border-top: 6px solid var(--accent-3); }
+    .portrait-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 3px solid #ffffff;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+      background: #e2e8f0;
+    }
+    .portrait-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .role-tag {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+    [data-theme="assistant"] .role-tag { background: #e0f2fe; color: #075985; }
+    [data-theme="reviewer"] .role-tag { background: #e0e7ff; color: #3730a3; }
+    [data-theme="editor"] .role-tag { background: #ccfbf1; color: #115e59; }
+    .persona-name { margin: 6px 0 2px; font-size: 1.45rem; line-height: 1.2; }
+    .persona-sub { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .fact-list {
+      margin: 0; padding: 14px 0 0; list-style: none; display: grid; gap: 7px;
+      font-size: 0.88rem; border-top: 1px solid var(--border);
+    }
+    .fact-list li { display: flex; justify-content: space-between; gap: 10px; }
+    .fact-list span:first-child { color: var(--muted); font-weight: 600; }
+    .fact-list span:last-child { text-align: right; font-weight: 500; }
+    .traits, .tools-box { border-top: 1px solid var(--border); padding-top: 14px; }
+    .traits { display: grid; gap: 10px; }
+    .traits h4, .tools-box h4 {
+      margin: 0 0 6px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+    }
+    .trait-row { font-size: 0.84rem; }
+    .trait-label { display: flex; justify-content: space-between; margin-bottom: 4px; font-weight: 600; }
+    .bar { height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; border-radius: 999px; }
+    [data-theme="assistant"] .bar > i { background: var(--accent-1); }
+    [data-theme="reviewer"] .bar > i { background: var(--accent-2); }
+    [data-theme="editor"] .bar > i { background: var(--accent-3); }
+    .chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { background: #fff; border: 1px solid var(--border); padding: 3px 9px; border-radius: 8px; font-size: 0.8rem; }
+    .persona-main { padding: 28px 30px; display: flex; flex-direction: column; gap: 20px; }
+    .headline-story {
+      background: #f1f5f9; border-left: 4px solid #0f172a; border-radius: 0 12px 12px 0;
+      padding: 14px 18px; font-size: 0.96rem; color: #1e293b;
+    }
+    [data-theme="assistant"] .headline-story { border-left-color: var(--accent-1); }
+    [data-theme="reviewer"] .headline-story { border-left-color: var(--accent-2); }
+    [data-theme="editor"] .headline-story { border-left-color: var(--accent-3); }
+    .headline-story-label {
+      display: block; font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted); margin-bottom: 4px;
+    }
+    .section-title {
+      margin: 0 0 8px; font-size: 0.86rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+    }
+    .bio-text { margin: 0; font-size: 0.96rem; color: #273449; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .panel { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 15px 17px; }
+    .panel ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; font-size: 0.91rem; }
+    .panel.pain { background: #fff7f7; border-color: #fecaca; }
+    .panel.pain .section-title { color: #991b1b; }
+    .stories-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .story-card { border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; background: #fff; font-size: 0.89rem; }
+    .story-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+    .story-id { font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #e2e8f0; color: #0f172a; }
+    .status-pill { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 999px; }
+    .status-pill.live { background: var(--ok-bg); color: var(--ok-text); }
+    .status-pill.proposed { background: var(--plan-bg); color: var(--plan-text); }
+    .story-card p { margin: 0; color: #273449; }
+    .pw-footer {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--ok-bg); border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px 14px; font-size: 0.86rem; color: var(--ok-text);
+    }
+    .pw-footer code { background: #fff; padding: 2px 7px; border-radius: 6px; border: 1px solid #a7f3d0; font-size: 0.82rem; }
+    @media (max-width: 860px) {
+      .persona-card { grid-template-columns: 1fr; }
+      .persona-sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .two-col, .stories-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body { background: #fff; }
+      .controls, .print-btn { display: none !important; }
+      .persona-card { display: grid !important; box-shadow: none; break-after: page; page-break-after: always; }
+      .persona-card:last-child { break-after: auto; page-break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <span class="badge-top">Policy Evidence Interface · Internal Team Personas</span>
+        <h1>Internal User Personas: Editor's Assistant, Reviewer &amp; Editor</h1>
+        <p>Built directly from Amogh's hands-on testing on <code>development.shapepolicy.au</code> (30 Dec 2026) — capturing real WAF errors, field-meaning confusion, review UI friction, and bulk-triage needs.</p>
+      </div>
+      <button class="print-btn" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <div class="research-banner">
+    <div class="research-box">
+      <strong>Hands-On Findings From Trying the Internal Workflows Firsthand:</strong>
+      <div class="research-pills">
+        <span>Gov WAF blocks (aph.gov.au 403 HTML dump)</span>
+        <span>Auto-fill fields from PDFs to cut manual typing</span>
+        <span>dc.rights vs. Collection &amp; Publisher confusion</span>
+        <span>Cleaner review text/DC UI + per-field missing badges</span>
+        <span>Plain-English Settings guide &amp; bulk sorting/controls</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls" role="navigation" aria-label="Filter internal personas">
+    <div class="tabs">
+      <button class="tab-btn active" data-filter="all">All 3 Internal Personas</button>
+      <button class="tab-btn" data-filter="assistant">1. Editor's Assistant — Maya</button>
+      <button class="tab-btn" data-filter="reviewer">2. Reviewer — Owen</button>
+      <button class="tab-btn" data-filter="editor">3. Managing Editor — Tessa</button>
+    </div>
+  </div>
+
+  <main>
+    <!-- INTERNAL 1: EDITOR'S ASSISTANT -->
+    <article class="persona-card" data-theme="assistant">
+      <aside class="persona-sidebar">
+        <div class="portrait-wrap">
+          <img src="images/maya.jpg" alt="Portrait of Maya Brooks, Editor's Assistant" />
+        </div>
+        <div>
+          <span class="role-tag">Internal 1 · Editor's Assistant</span>
+          <h2 class="persona-name">Maya Brooks</h2>
+          <p class="persona-sub">Digital Cataloguing Coordinator</p>
+        </div>
+        <ul class="fact-list">
+          <li><span>Age</span><span>26</span></li>
+          <li><span>Location</span><span>Canberra, AU</span></li>
+          <li><span>Permissions</span><span>Submit drafts &amp; bulk ingest (no Publish)</span></li>
+          <li><span>Primary Routes</span><span>/evidence/add · /evidence/bulk</span></li>
+        </ul>
+        <div class="traits">
+          <h4>Profile Signals</h4>
+          <div class="trait-row">
+            <div class="trait-label"><span>Daily Upload Volume</span><span>High</span></div>
+            <div class="bar"><i style="width: 88%"></i></div>
+          </div>
+          <div class="trait-row">
+            <div class="trait-label"><span>Technical / Drupal Fluency</span><span>Moderate</span></div>
+            <div class="bar"><i style="width: 55%"></i></div>
+          </div>
+          <div class="trait-row">
+            <div class="trait-label"><span>Need for Auto-Fill Metadata</span><span>Very High</span></div>
+            <div class="bar"><i style="width: 96%"></i></div>
+          </div>
+        </div>
+        <div class="tools-box">
+          <h4>Daily Tools</h4>
+          <div class="chip-list">
+            <span class="chip">/evidence/add</span>
+            <span class="chip">/evidence/bulk</span>
+            <span class="chip">CSV / Excel</span>
+            <span class="chip">Gov PDFs</span>
+          </div>
+        </div>
+      </aside>
+      <section class="persona-main">
+        <div class="headline-story">
+          <span class="headline-story-label">Primary User Story</span>
+          <strong>As an editor's assistant</strong>, I want the site to automatically read uploaded or linked policy documents and pre-fill Dublin Core fields—with clear plain-English guidance when a government website blocks automated downloads (WAF 403)—<strong>so that</strong> I spend my time checking accuracy rather than typing fields by hand or guessing what fields mean.
+        </div>
+        <div>
+          <h3 class="section-title">Character Bio</h3>
+          <p class="bio-text">
+            Maya brings new government reports, parliamentary papers, and partner repository collections into the site as unpublished drafts. She relies on single URL/PDF uploads and CSV/OAI-PMH batches, and passes clean drafts to Owen (Reviewer) for verification—making sure third-party PDFs follow the site's <code>extract_and_delete</code> copyright policy.
+          </p>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <h3 class="section-title">Goals</h3>
+            <ul>
+              <li>Have uploaded/fetched documents <strong>auto-fill metadata fields</strong> so almost nothing needs to be typed manually.</li>
+              <li>Clearly understand <strong>Licence / <code>dc.rights</code></strong> vs. <strong>Collection / Source Group</strong> using presets &amp; examples.</li>
+              <li>Recover cleanly when government WAFs (like <code>aph.gov.au</code>) block automated fetch by uploading the PDF onto that draft.</li>
+            </ul>
+          </div>
+          <div class="panel pain">
+            <h3 class="section-title">Frustrations (Observed Live)</h3>
+            <ul>
+              <li>Repetitive manual typing of fields that already exist inside the document.</li>
+              <li>Guessing what to type for <code>dc.rights</code> vs. Collection Group.</li>
+              <li>Raw technical <code>403 Forbidden: &lt;html&gt;WAF Block Page</code> dumps with no plain-English fallback step.</li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <h3 class="section-title">User Stories</h3>
+          <div class="stories-grid">
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">IUS-1.1 · Single &amp; Bulk Ingest</span>
+                <span class="status-pill live">Live Now</span>
+              </div>
+              <p>As an editor's assistant, I want to add sources via <code>/evidence/add</code> (with a clear PDF retention banner) and run bulk CSV/OAI-PMH/DSpace batches via <code>/evidence/bulk</code> with automatic duplicate checks.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">IUS-1.2 · Auto-Fill from Doc</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As an editor's assistant, I want uploaded PDFs or fetched URLs to automatically extract and pre-fill Dublin Core fields (title, creator, publisher, date, language, summary, rights) so almost no manual typing is needed.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">IUS-1.3 · Plain-English WAF Fallback</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As an editor's assistant, when a government site blocks automated fetch (WAF 403), I want a clear message—not raw HTML—and a button to upload the PDF manually to enrich that same draft.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">IUS-1.4 · Field Hints &amp; Licence Presets</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As an editor's assistant, I want clear inline examples separating <code>dc.rights</code> from Collection Group plus a standard licence dropdown so I never have to guess.</p>
+            </div>
+          </div>
+        </div>
+        <div class="pw-footer">
+          <span><strong>Playwright Spec:</strong> Live `/evidence/add` &amp; `/evidence/bulk` + CSV dedup tests + 3 planned UX-fix acceptance specs</span>
+          <code>specs/persona-5-editors-assistant.spec.ts</code>
+        </div>
+      </section>
+    </article>
+
+    <!-- INTERNAL 2: REVIEWER -->
+    <article class="persona-card" data-theme="reviewer">
+      <aside class="persona-sidebar">
+        <div class="portrait-wrap">
+          <img src="images/owen.jpg" alt="Portrait of Dr. Owen Reid, Editorial Reviewer" />
+        </div>
+        <div>
+          <span class="role-tag">Internal 2 · Editorial Reviewer</span>
+          <h2 class="persona-name">Dr. Owen Reid</h2>
+          <p class="persona-sub">Metadata &amp; Copyright QA Reviewer</p>
+        </div>
+        <ul class="fact-list">
+          <li><span>Age</span><span>45</span></li>
+          <li><span>Location</span><span>Melbourne, AU</span></li>
+          <li><span>Permissions</span><span>Review, edit drafts &amp; transition</span></li>
+          <li><span>Primary Routes</span><span>/admin/content/evidence-review</span></li>
+        </ul>
+        <div class="traits">
+          <h4>Profile Signals</h4>
+          <div class="trait-row">
+            <div class="trait-label"><span>Metadata &amp; Copyright Rigour</span><span>Very High</span></div>
+            <div class="bar"><i style="width: 95%"></i></div>
+          </div>
+          <div class="trait-row">
+            <div class="trait-label"><span>UI Readability Sensitivity</span><span>High</span></div>
+            <div class="bar"><i style="width: 86%"></i></div>
+          </div>
+          <div class="trait-row">
+            <div class="trait-label"><span>Technical / Coding Comfort</span><span>Moderate</span></div>
+            <div class="bar"><i style="width: 50%"></i></div>
+          </div>
+        </div>
+        <div class="tools-box">
+          <h4>Daily Tools</h4>
+          <div class="chip-list">
+            <span class="chip">Review Queue</span>
+            <span class="chip">5-Point QA Scorecard</span>
+            <span class="chip">Licence Checks</span>
+            <span class="chip">Claude MCP Notes</span>
+          </div>
+        </div>
+      </aside>
+      <section class="persona-main">
+        <div class="headline-story">
+          <span class="headline-story-label">Primary User Story</span>
+          <strong>As an editorial reviewer</strong>, I want a clean, scannable side-by-side review screen that clearly highlights the document summary, copyright/licence evidence, and exact missing fields alongside neatly formatted source text, <strong>so that</strong> I can verify drafts submitted by assistants or AI accurately without confusing publisher attribution with reuse rights.
+        </div>
+        <div>
+          <h3 class="section-title">Character Bio</h3>
+          <p class="bio-text">
+            Owen checks drafts created by Maya, bulk repository harvesters, and AI-assisted MCP cataloguing. He uses the State column to focus on <code>needs_review</code> records, checks dates, languages, summaries, and copyright status against the extracted front-matter text, and either returns incomplete drafts with clear notes or clears them for publication.
+          </p>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <h3 class="section-title">Goals</h3>
+            <ul>
+              <li>Distinguish <code>draft</code> vs. <code>needs_review</code> records cleanly in the queue.</li>
+              <li>Verify <strong>summary</strong> and <strong>copyright/licence</strong> just as easily as <code>date</code> and <code>language</code>.</li>
+              <li>Read neatly formatted extracted text next to a clean, well-grouped Dublin Core panel.</li>
+            </ul>
+          </div>
+          <div class="panel pain">
+            <h3 class="section-title">Frustrations (Observed Live)</h3>
+            <ul>
+              <li>Hard to verify summary and copyright clearly—easy to wonder if copyright is just the publisher.</li>
+              <li>Raw extracted text block and Dublin Core table look messy and need visual polish.</li>
+              <li>Having to switch away to the full node edit form just to tweak a summary or language tag.</li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <h3 class="section-title">User Stories</h3>
+          <div class="stories-grid">
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">IUS-2.1 · State &amp; Side-by-Side Review</span>
+                <span class="status-pill live">Live Now</span>
+              </div>
+              <p>As a reviewer, I want the queue to clearly distinguish <code>draft</code> vs. <code>needs_review</code> and open a side-by-side review screen with the 5-point QA scorecard, citation, rights override, and editorial transitions.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">IUS-2.2 · Neat Source &amp; DC Presentation</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As a reviewer, I want neatly formatted extracted source text alongside grouped Dublin Core cards (Bibliographic · Summary · Rights &amp; Provenance) so scanning is fast and clear.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">IUS-2.3 · Copyright vs. Publisher Clarity</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As a reviewer, I want licence/copyright clues surfaced separately from the publisher name with a plain-English reminder that publisher attribution does not equal an open reuse licence.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">IUS-2.4 · Inline Quick Edit</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As a reviewer, I want to refine <code>dc.description</code> (summary) and <code>dc.language</code> directly inside the review form without leaving the side-by-side view.</p>
+            </div>
+          </div>
+        </div>
+        <div class="pw-footer">
+          <span><strong>Playwright Spec:</strong> Live queue filter, side-by-side scorecard/rights/transition tests + 3 planned review-UI acceptance specs</span>
+          <code>specs/persona-6-reviewer.spec.ts</code>
+        </div>
+      </section>
+    </article>
+
+    <!-- INTERNAL 3: MANAGING EDITOR -->
+    <article class="persona-card" data-theme="editor">
+      <aside class="persona-sidebar">
+        <div class="portrait-wrap">
+          <img src="images/tessa.jpg" alt="Portrait of Tessa Kowalski, Managing Editor" />
+        </div>
+        <div>
+          <span class="role-tag">Internal 3 · Managing Editor</span>
+          <h2 class="persona-name">Tessa Kowalski</h2>
+          <p class="persona-sub">Managing Editor &amp; Platform Steward</p>
+        </div>
+        <ul class="fact-list">
+          <li><span>Age</span><span>41</span></li>
+          <li><span>Location</span><span>Sydney, AU</span></li>
+          <li><span>Permissions</span><span>Full Publish, Settings &amp; Kill-Switch</span></li>
+          <li><span>Primary Routes</span><span>Settings · Review Queue · Activity Log</span></li>
+        </ul>
+        <div class="traits">
+          <h4>Profile Signals</h4>
+          <div class="trait-row">
+            <div class="trait-label"><span>Editorial &amp; Governance Ownership</span><span>Very High</span></div>
+            <div class="bar"><i style="width: 96%"></i></div>
+          </div>
+          <div class="trait-row">
+            <div class="trait-label"><span>Technical / Developer Background</span><span>Low</span></div>
+            <div class="bar"><i style="width: 28%"></i></div>
+          </div>
+          <div class="trait-row">
+            <div class="trait-label"><span>Bulk Oversight &amp; Triage Need</span><span>Very High</span></div>
+            <div class="bar"><i style="width: 92%"></i></div>
+          </div>
+        </div>
+        <div class="tools-box">
+          <h4>Daily Tools</h4>
+          <div class="chip-list">
+            <span class="chip">Workflow Settings</span>
+            <span class="chip">Kill-Switch</span>
+            <span class="chip">Bulk Triage</span>
+            <span class="chip">Activity Log</span>
+          </div>
+        </div>
+      </aside>
+      <section class="persona-main">
+        <div class="headline-story">
+          <span class="headline-story-label">Primary User Story</span>
+          <strong>As a non-technical managing editor</strong>, I want plain-English workflow and bulk-ingest settings with an inline guide—plus a sortable review queue that instantly shows which exact fields are missing across bulk batches—<strong>so that</strong> I can govern assistants, reviewers, and AI tools confidently without needing a developer to translate jargon.
+        </div>
+        <div>
+          <h3 class="section-title">Character Bio</h3>
+          <p class="bio-text">
+            Tessa oversees the editorial team, sets copyright and PDF retention policies, manages when Claude/MCP tools can assist with cataloguing, and reviews large partner-repository imports (like the ANU Global Tech Policy Atlas). She has deep policy-publishing expertise but is not a programmer—so opaque developer terminology and unsortable bulk lists quickly get in her way.
+          </p>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <h3 class="section-title">Goals</h3>
+            <ul>
+              <li>Understand Settings controls immediately through <strong>plain language and a short on-page guide</strong>.</li>
+              <li><strong>Spot missing fields instantly</strong> across bulk batches (e.g., <code>Missing: rights, description</code>) and sort/filter queue columns easily.</li>
+              <li>Manage <strong>bulk data options</strong> cleanly inside Settings alongside PDF retention and the Emergency Manual Override kill-switch.</li>
+            </ul>
+          </div>
+          <div class="panel pain">
+            <h3 class="section-title">Frustrations (Observed Live)</h3>
+            <ul>
+              <li>Settings terminology feels overly technical—even developers pause over some terms without an inline guide.</li>
+              <li>No instant way in bulk batches to see <em>which</em> field is missing on <em>which</em> record.</li>
+              <li>Hard to add and sort bulk documents right now, and bulk-data controls aren't surfaced clearly in Settings.</li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <h3 class="section-title">User Stories</h3>
+          <div class="stories-grid">
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">IUS-3.1 · Autonomy &amp; Kill-Switch</span>
+                <span class="status-pill live">Live Now</span>
+              </div>
+              <p>As a managing editor, I want one control panel to set Steps 1–3 modes, choose the PDF retention policy, toggle MCP tools on/off, and activate the Emergency Manual Override kill-switch.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">IUS-3.2 · Plain-English Settings Guide</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As a non-technical managing editor, I want plain-English labels and a short built-in guide right on the Settings page explaining each workflow, PDF retention, and MCP option.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">IUS-3.3 · Missing-Field Badges &amp; Sorting</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As a managing editor overseeing bulk batches, I want the queue to display exact missing fields per row and let me sort by Missing Field, QA Score, Date, or Publisher to cross-verify fast.</p>
+            </div>
+            <div class="story-card">
+              <div class="story-header">
+                <span class="story-id">IUS-3.4 · Unified Bulk Data Settings</span>
+                <span class="status-pill proposed">Proposed</span>
+              </div>
+              <p>As a managing editor, I want dedicated bulk-upload &amp; harvest settings (batch defaults, duplicate rules, direct link to <code>/evidence/bulk</code>) clearly grouped in Settings.</p>
+            </div>
+          </div>
+        </div>
+        <div class="pw-footer">
+          <span><strong>Playwright Spec:</strong> Live Settings control panel &amp; kill-switch verification + 3 planned Settings/bulk-triage acceptance specs</span>
+          <code>specs/persona-7-editor.spec.ts</code>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <script>
+    const buttons = document.querySelectorAll('.tab-btn');
+    const cards = document.querySelectorAll('.persona-card');
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        buttons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const filter = btn.dataset.filter;
+        cards.forEach((card) => {
+          card.classList.toggle('hidden', filter !== 'all' && card.dataset.theme !== filter);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

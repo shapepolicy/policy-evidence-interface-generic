@@ -8,11 +8,11 @@ import {
 /**
  * Persona 4: Samira Al-Mansoor — Investigative Tech & Policy Journalist
  *
- * Tests US-4.1 through US-4.4:
+ * Tests US-4.1 through US-4.5:
  * - Fast, reliable primary-source lookup under newsroom filing deadlines.
  * - Clear primary-source attribution & readable record layout without console/5xx errors.
+ * - Proposed bulk CSV timeline export for investigative fact-checking.
  * - Strict draft & internal editorial-note confidentiality (unpublished material never leaks).
- * - Copyright-compliant presentation (no unauthenticated access to internal review/files).
  */
 test.describe('Persona 4: Samira Al-Mansoor (Investigative Tech & Policy Journalist)', () => {
   const storyQuery = process.env.PEI_JOURNALIST_QUERY || 'Data';
@@ -49,7 +49,6 @@ test.describe('Persona 4: Samira Al-Mansoor (Investigative Tech & Policy Journal
       firstHit.click(),
     ]);
 
-    // Verify clean attribution structure: visible heading + non-empty text + no overflow.
     const h1 = page.locator('h1').first();
     await expect(h1).toBeVisible();
     const headingText = (await h1.innerText()).trim();
@@ -57,7 +56,6 @@ test.describe('Persona 4: Samira Al-Mansoor (Investigative Tech & Policy Journal
 
     const recordText = (await page.locator('main').innerText()).trim();
     expect(recordText.length).toBeGreaterThan(40);
-    // Internal editorial/ingest-only markers must never leak on public pages.
     expect(recordText).not.toContain('Emergency Manual Override');
     expect(recordText).not.toContain('field_ingest_notes');
 
@@ -66,27 +64,32 @@ test.describe('Persona 4: Samira Al-Mansoor (Investigative Tech & Policy Journal
     expect(errors, 'Unexpected console or 5xx errors during fact-check').toEqual([]);
   });
 
-  test('US-4.3 & US-4.4: Unpublished drafts & internal review queue stay strictly confidential', async ({
+  test('US-4.4 & US-4.5: Unpublished drafts & internal review queue stay strictly confidential', async ({
     page,
   }) => {
-    // Direct access to the editorial review queue must be denied for public journalists.
     const queueResp = await page.goto('/admin/content/evidence-review', {
       waitUntil: 'domcontentloaded',
     });
     expect([401, 403]).toContain(queueResp?.status());
 
-    // Direct access to an internal activity log must be denied.
     const logResp = await page.goto(
       '/admin/reports/policy-evidence-interface/activity-log',
       { waitUntil: 'domcontentloaded' },
     );
     expect([401, 403]).toContain(logResp?.status());
 
-    // Public search must not expose unpublished internal test drafts.
     await page.goto('/search/node?keys=Unpublished+Internal', {
       waitUntil: 'domcontentloaded',
     });
     const text = await page.locator('main').innerText();
     expect(text).not.toContain('[Draft] Unpublished Internal Tech Policy Note');
   });
+
+  test.fixme(
+    'US-4.3 (Proposed): Journalist can bulk-export a filtered set of primary records as CSV for a chronological fact-check timeline',
+    async ({ page }) => {
+      await runMainSearch(page, storyQuery);
+      await expect(page.getByRole('button', { name: /export csv|bulk export/i })).toBeVisible();
+    },
+  );
 });
