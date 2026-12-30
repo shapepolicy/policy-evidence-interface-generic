@@ -21,14 +21,14 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 #[Tool(
   id: 'policy_evidence_interface:search_evidence',
   label: new TranslatableMarkup('Search policy evidence'),
-  description: new TranslatableMarkup('Search published policy evidence records by title keyword and optional content type. Returns Dublin Core metadata summaries and formatted citations while enforcing licence and access policies.'),
+  description: new TranslatableMarkup('Search published policy evidence records across titles, descriptions, subjects, publishers, creators, and jurisdictions, with optional content type filtering. Returns Dublin Core metadata summaries and formatted citations while enforcing licence and access policies.'),
   operation: ToolOperation::Read,
   permission: 'access content',
   input_definitions: [
     'query' => new InputDefinition(
       data_type: 'string',
       label: new TranslatableMarkup('Search query'),
-      description: new TranslatableMarkup('Optional keyword matched against record titles. Leave empty to list recent matching records.'),
+      description: new TranslatableMarkup('Optional keyword(s) matched across record titles, descriptions, subjects, publishers, creators, and jurisdictions. Leave empty to list recent matching records.'),
       required: FALSE,
       default_value: '',
     ),
@@ -70,7 +70,6 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 final class SearchEvidenceTool extends ToolBase {
 
   protected EvidenceSearchService $evidenceSearch;
-
 
   /**
    * {@inheritdoc}
