@@ -1,0 +1,197 @@
+/* Public publication record layout — WCAG 2.2 AA contrast & 390px/640px safe */
+.pei-record {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-top: 0.75rem;
+  max-width: 100%;
+}
+
+.pei-record__authority {
+  background: #f5f7fa;
+  border: 1px solid #d0d7de;
+  border-left: 4px solid #005a9c;
+  border-radius: 6px;
+  padding: 1rem 1.25rem;
+}
+
+.pei-record__meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.85rem 1.25rem;
+  margin: 0;
+}
+
+.pei-record__meta-item {
+  min-width: 0;
+}
+
+.pei-record__meta-item dt {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #424a53;
+  margin: 0 0 0.25rem;
+}
+
+.pei-record__meta-item dd {
+  margin: 0;
+  font-size: 1rem;
+  color: #1f2328;
+  overflow-wrap: anywhere;
+}
+
+.pei-record__section {
+  border-top: 1px solid #e1e4e8;
+  padding-top: 1rem;
+}
+
+.pei-record__heading {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #1f2328;
+  margin: 0 0 0.75rem;
+}
+
+.pei-record__summary p {
+  margin: 0 0 0.75rem;
+  line-height: 1.6;
+  color: #1f2328;
+  overflow-wrap: anywhere;
+}
+
+.pei-record__summary p:last-child {
+  margin-bottom: 0;
+}
+
+.pei-record__dl {
+  display: grid;
+  grid-template-columns: minmax(120px, 180px) minmax(0, 1fr);
+  gap: 0.65rem 1.25rem;
+  margin: 0;
+}
+
+.pei-record__dl dt {
+  font-weight: 700;
+  color: #32383f;
+  margin: 0;
+}
+
+.pei-record__dl dd {
+  margin: 0;
+  color: #1f2328;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pei-record__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pei-record__tag {
+  display: inline-block;
+  background: #eef2f6;
+  color: #1f2328;
+  border: 1px solid #cfd8e3;
+  border-radius: 999px;
+  padding: 0.15rem 0.65rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.pei-record__badge {
+  display: inline-block;
+  border-radius: 4px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.pei-record__badge--verified {
+  background: #e6f4ea;
+  color: #0f5132;
+  border: 1px solid #a3cfbb;
+}
+
+.pei-record__badge--metadata-only {
+  background: #fff4d6;
+  color: #664d03;
+  border: 1px solid #e6cc80;
+}
+
+.pei-record__badge--restricted {
+  background: #fde8e8;
+  color: #842029;
+  border: 1px solid #f1aeb5;
+}
+
+.pei-record__citation {
+  background: #f6f8fa;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  padding: 0.75rem 0.9rem;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.pei-record__id-list,
+.pei-record__provenance-list {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.pei-record__id-list li,
+.pei-record__provenance-list li {
+  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.pei-record__access-note {
+  margin: 0;
+  color: #32383f;
+  font-size: 0.9375rem;
+}
+
+/* Compact teaser summary for homepage / listings */
+.pei-teaser {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.pei-teaser__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  font-size: 0.9375rem;
+  color: #32383f;
+}
+
+.pei-teaser__summary {
+  margin: 0;
+  color: #1f2328;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .pei-record__dl {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+
+  .pei-record__dl dd {
+    margin-bottom: 0.65rem;
+  }
+}

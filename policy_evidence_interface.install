@@ -166,3 +166,26 @@ function policy_evidence_interface_update_11001(): void {
   $cfg->set('content_policy.hidden_fields', array_values(array_unique(array_merge($hidden, $internal))));
   $cfg->save();
 }
+
+/**
+ * Configure public record display, hide "By admin", and reindex publication metadata.
+ */
+function policy_evidence_interface_update_11002(): void {
+  /** @var \Drupal\policy_evidence_interface\Service\PublicationSchemaInstaller $installer */
+  $installer = \Drupal::service('policy_evidence_interface.schema_installer');
+  $installer->ensureSchema();
+
+  // Reindex node search so descriptions, subjects, and publishers become searchable.
+  if (\Drupal::moduleHandler()->moduleExists('search')) {
+    $searchPage = \Drupal::entityTypeManager()->getStorage('search_page')->load('node_search');
+    if ($searchPage) {
+      $plugin = $searchPage->getPlugin();
+      if (method_exists($plugin, 'markForReindex')) {
+        $plugin->markForReindex();
+      }
+      if (method_exists($plugin, 'updateIndex')) {
+        $plugin->updateIndex();
+      }
+    }
+  }
+}

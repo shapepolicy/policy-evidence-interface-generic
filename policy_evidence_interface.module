@@ -5,8 +5,99 @@
  * Main module file for Policy Evidence Interface.
  */
 
+declare(strict_types=1);
+
+use Drupal\Component\Utility\Html;
+use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
+use Drupal\Core\Entity\Entity\EntityViewDisplay;
+use Drupal\node\NodeInterface;
+use Drupal\policy_evidence_interface\Service\PublicationSchemaInstaller;
+
 $autoloader = __DIR__ . '/vendor/autoload.php';
 
 if (file_exists($autoloader)) {
   require_once $autoloader;
+}
+
+/**
+ * Implements hook_entity_extra_field_info().
+ */
+function policy_evidence_interface_entity_extra_field_info(): array {
+  $extra = [];
+
+  $extra['node'][PublicationSchemaInstaller::BUNDLE]['display']['pei_publication_record'] = [
+    'label' => t('Policy Evidence record details'),
+    'description' => t('Persona-ordered Dublin Core metadata, rights status, primary source link, and formatted citation.'),
+    'weight' => 0,
+    'visible' => TRUE,
+  ];
+
+  $extra['node'][PublicationSchemaInstaller::BUNDLE]['display']['pei_publication_teaser'] = [
+    'label' => t('Policy Evidence teaser summary'),
+    'description' => t('Compact publisher, publication date, rights status, subjects, and summary snippet.'),
+    'weight' => 0,
+    'visible' => FALSE,
+  ];
+
+  return $extra;
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_view() for node entities.
+ */
+function policy_evidence_interface_node_view(array &$build, NodeInterface $node, EntityViewDisplayInterface $display, string $view_mode): void {
+  if ($node->bundle() !== PublicationSchemaInstaller::BUNDLE) {
+    return;
+  }
+
+  // Never inject presentation chrome into the Drupal search index view mode.
+  if ($view_mode === 'search_index') {
+    return;
+  }
+
+  /** @var \Drupal\policy_evidence_interface\Service\PublicationRecordPresenter $presenter */
+  $presenter = \Drupal::service('policy_evidence_interface.record_presenter');
+
+  if (in_array($view_mode, ['full', 'default'], TRUE) && $display->getComponent('pei_publication_record')) {
+    $build['pei_publication_record'] = $presenter->buildPublicRecord($node, \Drupal::currentUser());
+  }
+  elseif ($view_mode === 'teaser' && $display->getComponent('pei_publication_teaser')) {
+    $build['pei_publication_teaser'] = $presenter->buildTeaser($node);
+  }
+}
+
+/**
+ * Implements hook_node_update_index().
+ */
+function policy_evidence_interface_node_update_index(NodeInterface $node): string {
+  if ($node->bundle() !== PublicationSchemaInstaller::BUNDLE) {
+    return '';
+  }
+
+  // When a dedicated search_index entity view display is active, Drupal core
+  // already renders the configured searchable Dublin Core fields directly.
+  $searchDisplay = EntityViewDisplay::load('node.' . PublicationSchemaInstaller::BUNDLE . '.search_index');
+  if ($searchDisplay && $searchDisplay->status()) {
+    return '';
+  }
+
+  // Fallback for sites before search_index display is configured: ensure
+  // descriptions, subjects, publishers, creators, and coverage are indexed.
+  /** @var \Drupal\policy_evidence_interface\Service\DublinCoreNormalizer $normalizer */
+  $normalizer = \Drupal::service('policy_evidence_interface.dublin_core_normalizer');
+  $dc = $normalizer->normalize($node);
+
+  $chunks = [];
+  foreach (['dc.description', 'dc.publisher'] as $scalar) {
+    if (!empty($dc[$scalar])) {
+      $chunks[] = Html::escape((string) $dc[$scalar]);
+    }
+  }
+  foreach (['dc.subject', 'dc.creator', 'dc.coverage', 'dc.type'] as $multi) {
+    if (!empty($dc[$multi]) && is_array($dc[$multi])) {
+      $chunks[] = Html::escape(implode(' ', $dc[$multi]));
+    }
+  }
+
+  return $chunks === [] ? '' : ' ' . implode(' ', $chunks);
 }

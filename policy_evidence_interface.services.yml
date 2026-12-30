@@ -34,6 +34,14 @@ services:
       - '@config.factory'
       - '@policy_evidence_interface.dublin_core_normalizer'
 
+  policy_evidence_interface.record_presenter:
+    class: Drupal\policy_evidence_interface\Service\PublicationRecordPresenter
+    arguments:
+      - '@policy_evidence_interface.dublin_core_normalizer'
+      - '@policy_evidence_interface.content_access_policy'
+      - '@config.factory'
+      - '@file_url_generator'
+
   policy_evidence_interface.pdf_reader:
     class: Drupal\policy_evidence_interface\Service\PdfReaderService
     arguments:
@@ -48,6 +56,8 @@ services:
       - '@entity_type.manager'
       - '@policy_evidence_interface.content_access_policy'
       - '@policy_evidence_interface.dublin_core_normalizer'
+      - '@entity_field.manager'
+      - '@config.factory'
 
   policy_evidence_interface.activity_logger:
     class: Drupal\policy_evidence_interface\Service\McpActivityLogger

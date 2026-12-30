@@ -1,0 +1,5 @@
+publication_record:
+  version: 1.x
+  css:
+    component:
+      css/publication-record.css: {}
