@@ -19,8 +19,10 @@ use Drupal\node\NodeInterface;
  * DSpace REST, CSV), checks for duplicates, extracts metadata & front-matter
  * text while enforcing the configurable PDF retention policy
  * (extract_and_delete | store_hidden | store_and_attach), and saves an
- * unpublished Draft / Needs Review publication node. Contains no MCP or Tool
- * API dependencies.
+ * unpublished Draft / Needs Review publication node. Supports enriching an
+ * existing unpublished draft that lacked extracted text (e.g. after a WAF 403
+ * block) when the user manually uploads the PDF. Contains no MCP or Tool API
+ * dependencies.
  */
 class EvidenceIngestService {
 
@@ -121,6 +123,8 @@ class EvidenceIngestService {
     $localPdfPath = isset($envelope['local_pdf_path']) ? (string) $envelope['local_pdf_path'] : NULL;
     $uploadedFile = ($envelope['file_entity'] ?? NULL) instanceof FileInterface ? $envelope['file_entity'] : NULL;
     $updateExisting = (bool) ($envelope['update_existing'] ?? FALSE);
+    $hasManualPdfUpload = ($uploadedFile instanceof FileInterface)
+      || ($localPdfPath !== NULL && $localPdfPath !== '' && file_exists($localPdfPath));
 
     $warnings = [];
     $extractedText = '';
@@ -234,18 +238,29 @@ class EvidenceIngestService {
       }
     }
 
-    // 3. Duplicate check.
+    // 3. Duplicate check (with automatic enrichment when uploading a PDF for an
+    // existing unpublished draft that previously had no extracted text, e.g.
+    // after a government WAF 403 block).
     $existing = $this->findDuplicate($sourceId ?: NULL, $sourceUrl ?: NULL, $checksum ?: NULL);
+    $enrichingEmptyDraft = FALSE;
     if ($existing instanceof NodeInterface && !$updateExisting) {
-      return [
-        'ok' => TRUE,
-        'action' => 'duplicate',
-        'nid' => (int) $existing->id(),
-        'title' => (string) $existing->label(),
-        'pdf_retention_applied' => $retention,
-        'pdf_stored' => FALSE,
-        'warnings' => array_merge($warnings, ["Duplicate matched existing node {$existing->id()}."]),
-      ];
+      $existingHasText = $existing->hasField('field_ingest_extracted_text')
+        && trim((string) $existing->get('field_ingest_extracted_text')->value) !== '';
+      if (!$existing->isPublished() && !$existingHasText && $hasManualPdfUpload && ($extractedText !== '' || $fileToAttach instanceof FileInterface)) {
+        $updateExisting = TRUE;
+        $enrichingEmptyDraft = TRUE;
+      }
+      else {
+        return [
+          'ok' => TRUE,
+          'action' => 'duplicate',
+          'nid' => (int) $existing->id(),
+          'title' => (string) $existing->label(),
+          'pdf_retention_applied' => $retention,
+          'pdf_stored' => FALSE,
+          'warnings' => array_merge($warnings, ["Duplicate matched existing node {$existing->id()}."]),
+        ];
+      }
     }
 
     // 4. Merge explicit envelope metadata over extracted metadata.
@@ -264,6 +279,12 @@ class EvidenceIngestService {
     }
 
     $title = trim((string) ($mergedMeta['dc.title'] ?? $mergedMeta['title'] ?? ($envelope['title'] ?? '')));
+    if ($existing instanceof NodeInterface && $title === '') {
+      $existingLabel = trim((string) $existing->label());
+      if ($existingLabel !== '' && !str_starts_with($existingLabel, 'Untitled ')) {
+        $title = $existingLabel;
+      }
+    }
     if ($title === '') {
       $title = $sourceUrl !== '' ? 'Untitled Submission (' . parse_url($sourceUrl, PHP_URL_HOST) . ')' : 'Untitled Policy Evidence Draft';
       $warnings[] = 'No title detected; placeholder assigned for cataloguing.';
@@ -271,18 +292,35 @@ class EvidenceIngestService {
     $mergedMeta['dc.title'] = $title;
 
     if (empty($mergedMeta['dc.rights'])) {
-      $warnings[] = 'No explicit dc.rights licence detected; flagged for editorial rights check.';
+      $existingRights = $existing instanceof NodeInterface
+        ? trim((string) ($this->dublinCoreNormalizer->normalize($existing)['dc.rights'] ?? ''))
+        : '';
+      if ($existingRights === '') {
+        $warnings[] = 'No explicit dc.rights licence detected; flagged for editorial rights check.';
+      }
     }
 
     // Provenance audit line.
-    $provenanceLine = trim((string) ($envelope['provenance'] ?? sprintf(
-      'Ingested on %s (source=%s, pdf_retention=%s, user=%s).',
-      date('Y-m-d'),
-      $sourceId ?: 'manual-upload',
-      $retention,
-      $account->getAccountName() ?: 'uid:' . $account->id(),
-    )));
-    $provList = isset($mergedMeta['dc.provenance']) ? (array) $mergedMeta['dc.provenance'] : [];
+    $provenanceLine = $enrichingEmptyDraft
+      ? sprintf(
+        'Enriched draft via manual PDF upload on %s (pdf_retention=%s, user=%s).',
+        date('Y-m-d'),
+        $retention,
+        $account->getAccountName() ?: 'uid:' . $account->id(),
+      )
+      : trim((string) ($envelope['provenance'] ?? sprintf(
+        'Ingested on %s (source=%s, pdf_retention=%s, user=%s).',
+        date('Y-m-d'),
+        $sourceId ?: 'manual-upload',
+        $retention,
+        $account->getAccountName() ?: 'uid:' . $account->id(),
+      )));
+    $provList = $existing instanceof NodeInterface
+      ? (array) ($this->dublinCoreNormalizer->normalize($existing)['dc.provenance'] ?? [])
+      : [];
+    if (isset($mergedMeta['dc.provenance'])) {
+      $provList = array_merge($provList, (array) $mergedMeta['dc.provenance']);
+    }
     $provList[] = $provenanceLine;
     $mergedMeta['dc.provenance'] = array_values(array_unique(array_filter(array_map('strval', $provList))));
 
@@ -315,7 +353,10 @@ class EvidenceIngestService {
     if ($explicitNote !== '') {
       array_unshift($noteLines, $explicitNote);
     }
-    if ($node->hasField('field_ingest_notes') && $noteLines !== []) {
+    if ($enrichingEmptyDraft) {
+      array_unshift($noteLines, 'Manually uploaded PDF extracted and attached to draft.');
+    }
+    if ($node->hasField('field_ingest_notes') && ($noteLines !== [] || $enrichingEmptyDraft)) {
       $node->set('field_ingest_notes', implode("\n", $noteLines));
     }
     if ($fileToAttach instanceof FileInterface && $node->hasField('field_pdf_file')) {
@@ -337,7 +378,7 @@ class EvidenceIngestService {
     $node->setRevisionUserId((int) $account->id());
     $node->save();
 
-    // Apply mapped Dublin Core fields via DublinCoreMetadataWriter (using admin-safe save).
+    // Apply mapped Dublin Core fields via DublinCoreNormalizer field map.
     $metaToWrite = $mergedMeta;
     unset($metaToWrite['dc.title'], $metaToWrite['title']);
     if ($metaToWrite !== []) {

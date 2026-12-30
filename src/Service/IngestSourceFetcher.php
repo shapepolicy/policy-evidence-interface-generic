@@ -8,6 +8,8 @@ use Drupal\Core\File\FileSystemInterface;
 use Drupal\file\Entity\File;
 use Drupal\file\FileInterface;
 use GuzzleHttp\ClientInterface;
+use GuzzleHttp\Exception\BadResponseException;
+use GuzzleHttp\Exception\ConnectException;
 use Smalot\PdfParser\Parser;
 
 /**
@@ -16,7 +18,8 @@ use Smalot\PdfParser\Parser;
  * Supports ephemeral extraction (extract_and_delete) so metadata can be parsed
  * from a PDF without retaining third-party files on disk, as well as storing
  * files for internal review (store_hidden) or attachment (store_and_attach).
- * Contains no MCP or Tool API dependencies.
+ * Translates WAF/HTTP blocks into plain-English next steps rather than dumping
+ * raw HTML error pages. Contains no MCP or Tool API dependencies.
  */
 class IngestSourceFetcher {
 
@@ -133,12 +136,14 @@ class IngestSourceFetcher {
   public function fetchUrl(string $url, string $pdfRetention = 'extract_and_delete', ?string $preferredFilename = NULL): array {
     $url = trim($url);
     if (!filter_var($url, FILTER_VALIDATE_URL)) {
-      return ['ok' => FALSE, 'error' => 'Invalid source URL.'];
+      return ['ok' => FALSE, 'error' => 'Invalid source URL.', 'error_code' => 'invalid_url'];
     }
     $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
     if (!in_array($scheme, ['http', 'https'], TRUE)) {
-      return ['ok' => FALSE, 'error' => 'Only http:// and https:// URLs are permitted.'];
+      return ['ok' => FALSE, 'error' => 'Only http:// and https:// URLs are permitted.', 'error_code' => 'invalid_scheme'];
     }
+
+    $host = (string) (parse_url($url, PHP_URL_HOST) ?: $url);
 
     try {
       $response = $this->httpClient->request('GET', $url, [
@@ -152,21 +157,44 @@ class IngestSourceFetcher {
       $body = (string) $response->getBody();
     }
     catch (\Throwable $e) {
-      return ['ok' => FALSE, 'error' => 'Failed to fetch URL: ' . $e->getMessage()];
+      return $this->formatFetchError($e, $url, $host);
     }
 
     if (strlen($body) > self::MAX_PDF_BYTES) {
-      return ['ok' => FALSE, 'error' => 'Remote file exceeds 25 MB safety limit.'];
+      return [
+        'ok' => FALSE,
+        'error_code' => 'file_too_large',
+        'host' => $host,
+        'error' => sprintf(
+          'Could not download automatically from %s because the file exceeds the 25 MB limit. Open the link in your browser to inspect or split the PDF before uploading.',
+          $host,
+        ),
+      ];
     }
 
-    $isPdf = str_contains($contentType, 'application/pdf')
-      || str_starts_with($body, '%PDF-')
-      || str_ends_with(strtolower((string) parse_url($url, PHP_URL_PATH)), '.pdf');
+    $urlEndsWithPdf = str_ends_with(strtolower((string) parse_url($url, PHP_URL_PATH)), '.pdf');
+    $hasPdfSignature = str_starts_with($body, '%PDF-');
+
+    // Guard against government/WAF firewalls that answer HTTP 200 with an HTML
+    // block/interstitial page for a .pdf URL instead of actual PDF bytes.
+    if ($urlEndsWithPdf && !$hasPdfSignature && (str_contains($contentType, 'text/html') || str_contains(strtolower(substr($body, 0, 512)), '<html'))) {
+      return [
+        'ok' => FALSE,
+        'error_code' => 'waf_blocked',
+        'host' => $host,
+        'error' => sprintf(
+          'Could not download the PDF automatically from %s because the website returned a web page instead of a PDF file (often a firewall or download check on government sites). Your draft was still saved with the source link. What to do: open the link in your browser, download the PDF to your computer, then upload it on Add Evidence Source using the same Source URL to extract the text and update this draft without creating a duplicate.',
+          $host,
+        ),
+      ];
+    }
+
+    $isPdf = str_contains($contentType, 'application/pdf') || $hasPdfSignature || $urlEndsWithPdf;
 
     if ($isPdf) {
       $tmpFile = tempnam(sys_get_temp_dir(), 'pei_pdf_');
       if ($tmpFile === FALSE) {
-        return ['ok' => FALSE, 'error' => 'Unable to allocate temporary staging file.'];
+        return ['ok' => FALSE, 'error' => 'Unable to allocate temporary staging file.', 'error_code' => 'staging_failed'];
       }
       file_put_contents($tmpFile, $body);
       $result = $this->inspectLocalPdf($tmpFile);
@@ -222,6 +250,110 @@ class IngestSourceFetcher {
       'detected_rights' => $htmlMeta['dc.rights'] ?? $this->detectExplicitRights($plainBody),
       'pdf_stored' => FALSE,
       'pdf_retention_applied' => $pdfRetention,
+    ];
+  }
+
+  /**
+   * Formats HTTP/WAF/network fetch errors into plain-English guidance for staff.
+   *
+   * Never dumps raw HTML error bodies (e.g. WAF Block Pages) into warnings or
+   * internal review notes.
+   *
+   * @return array{ok: false, error: string, error_code: string, host: string, http_status?: int}
+   */
+  protected function formatFetchError(\Throwable $e, string $url, string $host): array {
+    if ($e instanceof BadResponseException) {
+      $response = $e->getResponse();
+      $status = $response->getStatusCode();
+      $reason = trim($response->getReasonPhrase());
+      $snippet = strtolower(substr((string) $response->getBody(), 0, 2000));
+
+      $isWafOrBlocked = in_array($status, [401, 403], TRUE)
+        || str_contains($snippet, 'waf')
+        || str_contains($snippet, 'cloudflare')
+        || str_contains($snippet, 'access denied')
+        || str_contains($snippet, 'akamai')
+        || str_contains($snippet, 'incapsula');
+
+      if ($isWafOrBlocked) {
+        return [
+          'ok' => FALSE,
+          'error_code' => 'waf_blocked',
+          'http_status' => $status,
+          'host' => $host,
+          'error' => sprintf(
+            'Could not download this document automatically from %s (HTTP %d — the site\'s firewall blocks automated downloads, which is common on government and parliamentary websites). Your draft was still saved with the source link. What to do: open the link in your browser, download the PDF to your computer, then upload it on Add Evidence Source using the same Source URL to extract the text and update this draft without creating a duplicate.',
+            $host,
+            $status,
+          ),
+        ];
+      }
+
+      if ($status === 404) {
+        return [
+          'ok' => FALSE,
+          'error_code' => 'not_found',
+          'http_status' => 404,
+          'host' => $host,
+          'error' => sprintf(
+            'Could not download from %s (HTTP 404 — page or file not found). Check that the Source URL is still live, or download the PDF from the publisher\'s site and upload it manually on Add Evidence Source.',
+            $host,
+          ),
+        ];
+      }
+
+      if ($status === 429) {
+        return [
+          'ok' => FALSE,
+          'error_code' => 'rate_limited',
+          'http_status' => 429,
+          'host' => $host,
+          'error' => sprintf(
+            'Could not download from %s right now (HTTP 429 — the site temporarily limited automated requests). Wait a minute and try again, or download the PDF in your browser and upload it manually on Add Evidence Source.',
+            $host,
+          ),
+        ];
+      }
+
+      return [
+        'ok' => FALSE,
+        'error_code' => 'http_error',
+        'http_status' => $status,
+        'host' => $host,
+        'error' => sprintf(
+          'Could not download from %s (HTTP %d%s). Your draft was saved with the source link — open the link in your browser, download the PDF, and upload it on Add Evidence Source using the same Source URL to update this draft.',
+          $host,
+          $status,
+          $reason !== '' ? ' ' . $reason : '',
+        ),
+      ];
+    }
+
+    if ($e instanceof ConnectException) {
+      return [
+        'ok' => FALSE,
+        'error_code' => 'network_error',
+        'host' => $host,
+        'error' => sprintf(
+          'Could not reach %s (connection timed out or site unavailable). Check the Source URL, or download the PDF in your browser and upload it manually on Add Evidence Source.',
+          $host,
+        ),
+      ];
+    }
+
+    $cleanMsg = trim(preg_replace('/\s+/', ' ', strip_tags($e->getMessage())) ?? '');
+    if (strlen($cleanMsg) > 180) {
+      $cleanMsg = rtrim(substr($cleanMsg, 0, 177)) . '...';
+    }
+    return [
+      'ok' => FALSE,
+      'error_code' => 'fetch_error',
+      'host' => $host,
+      'error' => sprintf(
+        'Could not download automatically from %s%s. Download the PDF in your browser and upload it on Add Evidence Source using the same Source URL to update this draft.',
+        $host,
+        $cleanMsg !== '' ? ' (' . $cleanMsg . ')' : '',
+      ),
     ];
   }
 

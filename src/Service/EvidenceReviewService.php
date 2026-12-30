@@ -84,7 +84,7 @@ class EvidenceReviewService {
         'title' => (string) $node->label(),
         'moderation_state' => $state,
         'published' => $node->isPublished(),
-        'changed' => date('c', (int) $node->getChangedTime()),
+        'changed' => date('Y-m-d H:i', (int) $node->getChangedTime()),
         'dc.publisher' => $dc['dc.publisher'],
         'dc.date' => $dc['dc.date'],
         'dc.language' => $dc['dc.language'],
@@ -99,7 +99,7 @@ class EvidenceReviewService {
   /**
    * Evaluates the deterministic 5-point editorial QA & licence scorecard.
    *
-   * @return array{passed: int, total: int, ready_for_publish: bool, checks: array<string, array{pass: bool, status: string, detail: string}>}
+   * @return array{passed: int, total: int, ready_for_publish: bool, rights_verified: bool, checks: array<string, array{pass: bool, status: string, detail: string}>}
    */
   public function evaluateScorecard(NodeInterface $node): array {
     $dc = $this->dublinCoreNormalizer->normalize($node);
@@ -127,7 +127,10 @@ class EvidenceReviewService {
       || str_contains($lowerNotes, 'http 5')
       || str_contains($lowerNotes, '404')
       || str_contains($lowerNotes, 'fetch failed')
-      || str_contains($lowerNotes, 'could not fetch');
+      || str_contains($lowerNotes, 'could not fetch')
+      || str_contains($lowerNotes, 'could not download')
+      || str_contains($lowerNotes, 'could not reach')
+      || str_contains($lowerNotes, 'firewall');
     $sourcePass = ($hasExtracted || $hasPdf) || ($hasSource && !$fetchFailed);
     $sourceDetail = $sourcePass
       ? 'Canonical source URL, extracted text, or file present.'
@@ -160,8 +163,10 @@ class EvidenceReviewService {
         : "Explicit licence recorded: {$rights}.");
 
     // 5. No unresolved ingest error notes.
-    $notes = $node->hasField('field_ingest_notes') ? trim((string) $node->get('field_ingest_notes')->value) : '';
-    $notesPass = !str_contains(strtolower($notes), 'failed') && !str_contains(strtolower($notes), 'scanned');
+    $notes = $rawNotes;
+    $notesPass = !str_contains($lowerNotes, 'failed')
+      && !str_contains($lowerNotes, 'scanned')
+      && (!$fetchFailed || $hasExtracted || $hasPdf);
 
     $checks = [
       'metadata_completeness' => [

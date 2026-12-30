@@ -44,6 +44,11 @@ final class AddEvidenceSourceForm extends FormBase {
     $config = $this->config('policy_evidence_interface.settings');
     $retention = $this->ingestService->getPdfRetentionPolicy();
 
+    $prefillUrl = trim((string) $this->getRequest()->query->get('source_url', ''));
+    if ($prefillUrl !== '' && (!filter_var($prefillUrl, FILTER_VALIDATE_URL) || !preg_match('#^https?://#i', $prefillUrl))) {
+      $prefillUrl = '';
+    }
+
     $retentionNotice = match ($retention) {
       'extract_and_delete' => $this->t('Active PDF retention policy: <strong>Extract metadata &amp; delete PDF</strong>. Uploaded or linked PDFs are parsed for front-matter text and embedded metadata, then deleted so third-party PDFs are not stored in the repository.'),
       'store_hidden' => $this->t('Active PDF retention policy: <strong>Store hidden (internal review only)</strong>. PDFs are saved for human reviewers and hidden from public display and MCP tools.'),
@@ -63,6 +68,13 @@ final class AddEvidenceSourceForm extends FormBase {
       '#markup' => '<div class="messages messages--status">' . $retentionNotice . '</div>',
     ];
 
+    if ($prefillUrl !== '') {
+      $form['enrich_banner'] = [
+        '#type' => 'markup',
+        '#markup' => '<div class="messages messages--warning">' . $this->t('Uploading a PDF with this Source URL will extract its text and update the existing unpublished draft without creating a duplicate.') . '</div>',
+      ];
+    }
+
     $form['source'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Step 1 — Provide a Source URL and/or PDF'),
@@ -71,14 +83,15 @@ final class AddEvidenceSourceForm extends FormBase {
     $form['source']['source_url'] = [
       '#type' => 'url',
       '#title' => $this->t('Source URL, Handle, or PDF link'),
-      '#description' => $this->t('Canonical web page, repository handle, or direct PDF URL (e.g. https://openresearch-repository.anu.edu.au/...).'),
+      '#default_value' => $prefillUrl,
+      '#description' => $this->t('Canonical web page, repository handle, or direct PDF URL (e.g. https://openresearch-repository.anu.edu.au/...). If a government site blocks automatic download, save the PDF in your browser and upload it below with the same Source URL.'),
       '#required' => FALSE,
     ];
 
     $form['source']['pdf_upload'] = [
       '#type' => 'file',
       '#title' => $this->t('Upload a PDF document (optional)'),
-      '#description' => $this->t('Maximum 25 MB. Handled according to the PDF retention policy shown above. You can also manually attach files later on the Drupal edit form.'),
+      '#description' => $this->t('Maximum 25 MB. Handled according to the PDF retention policy shown above. You can also upload a downloaded PDF here with the same Source URL to enrich an existing draft.'),
     ];
 
     $form['hints'] = [
@@ -209,6 +222,14 @@ final class AddEvidenceSourceForm extends FormBase {
     $nid = (int) $result['nid'];
     if ($result['action'] === 'duplicate') {
       $this->messenger()->addWarning($this->t('Duplicate record detected: existing node #@nid was matched and not duplicated.', ['@nid' => $nid]));
+    }
+    elseif ($result['action'] === 'updated') {
+      $this->messenger()->addStatus($this->t('Updated unpublished draft #@nid with extracted text and metadata (state: @state, PDF retention: @policy, PDF stored: @stored).', [
+        '@nid' => $nid,
+        '@state' => $result['moderation_state'] ?? 'draft',
+        '@policy' => $result['pdf_retention_applied'] ?? 'extract_and_delete',
+        '@stored' => !empty($result['pdf_stored']) ? 'yes' : 'no',
+      ]));
     }
     else {
       $this->messenger()->addStatus($this->t('Created unpublished draft #@nid (state: @state, PDF retention: @policy, PDF stored: @stored).', [

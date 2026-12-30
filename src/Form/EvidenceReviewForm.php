@@ -84,6 +84,15 @@ final class EvidenceReviewForm extends FormBase {
     $leftHtml = '<p><strong>Source URL:</strong> ' . ($sourceUrl !== '' ? '<a href="' . Html::escape($sourceUrl) . '" target="_blank" rel="noopener">' . Html::escape($sourceUrl) . '</a>' : '<em>None recorded</em>') . '</p>';
     $leftHtml .= '<p><strong>Ingest Source ID:</strong> <code>' . Html::escape($sourceId ?: 'manual') . '</code></p>';
     $leftHtml .= '<p><strong>Stored PDF file:</strong> ' . ($hasPdf ? 'Attached on record' : 'None stored (deleted after extraction or metadata-only)') . '</p>';
+    if (!$node->isPublished() && $extractedText === '' && !$hasPdf && $sourceUrl !== '') {
+      $enrichUrl = Url::fromRoute('policy_evidence_interface.add_evidence', [], [
+        'query' => ['source_url' => $sourceUrl],
+      ])->toString();
+      $leftHtml .= '<div class="messages messages--warning" style="margin: 0.75rem 0;">'
+        . '<strong>No document text extracted yet.</strong> If the publisher\'s website blocked automated download, open the Source URL above in your browser, save the PDF to your computer, and '
+        . '<a href="' . Html::escape($enrichUrl) . '">upload the downloaded PDF to enrich this draft</a> (without creating a duplicate).'
+        . '</div>';
+    }
     if ($ingestNotes !== '') {
       $leftHtml .= '<p><strong>Ingest &amp; Review Notes:</strong></p><pre style="white-space: pre-wrap; background: #f5f5f5; padding: 0.75rem; border-radius: 4px; max-height: 160px; overflow-y: auto;">' . Html::escape($ingestNotes) . '</pre>';
     }
