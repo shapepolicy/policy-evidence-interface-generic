@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   assertNoHorizontalOverflow,
+  assertPublicRecordDetails,
   runMainSearch,
   runWcagAudit,
 } from '../helpers/site';
@@ -8,14 +9,17 @@ import {
 /**
  * Persona 1: Dr. Priya Subramanian — Academic Tech Policy Researcher
  *
- * Live tests (US-1.1, US-1.6) run against the current Drupal 11 site.
+ * Live tests (US-1.1, US-1.6) run against the current Drupal 11 site and fail
+ * immediately if public record metadata goes missing, "By admin" reappears, or
+ * search stops matching non-title metadata (descriptions, subjects, publishers).
  * Proposed-feature acceptance tests (US-1.2, US-1.3, US-1.4, US-1.5) are encoded
  * with test.fixme() so they serve as executable specifications once built.
  */
 test.describe('Persona 1: Dr. Priya Subramanian (Academic Tech Policy Researcher)', () => {
   const query = process.env.PEI_RESEARCHER_QUERY || 'Policy';
+  const metadataQuery = process.env.PEI_RESEARCHER_METADATA_QUERY || 'China Law Translation';
 
-  test('US-1.1: Search published evidence and inspect record metadata & citation cues', async ({
+  test('US-1.1a: Search published evidence and inspect full citation metadata without "By admin"', async ({
     page,
   }, testInfo) => {
     await runMainSearch(page, query);
@@ -32,14 +36,33 @@ test.describe('Persona 1: Dr. Priya Subramanian (Academic Tech Policy Researcher
       firstHit.click(),
     ]);
 
-    await expect(page.locator('h1').first()).toBeVisible();
-    const mainText = (await page.locator('main').innerText()).trim();
-    expect(mainText.length, 'Record page should show meaningful metadata/details').toBeGreaterThan(40);
+    await assertPublicRecordDetails(page, { requirePrimarySourceLink: true });
     if (hitTitle) {
-      expect(mainText.toLowerCase()).toContain(hitTitle.slice(0, 18).toLowerCase());
+      const heading = (await page.locator('h1').first().innerText()).trim();
+      expect(heading.toLowerCase()).toContain(hitTitle.slice(0, 18).toLowerCase());
     }
 
     await runWcagAudit(page, testInfo, 'Researcher — Published Record');
+  });
+
+  test('US-1.1b: Search matches publishers, subjects & descriptions (not just exact titles)', async ({
+    page,
+  }) => {
+    await runMainSearch(page, metadataQuery);
+
+    const firstHit = page.locator('ol.search-results li a, .search-results a').first();
+    await expect(
+      firstHit,
+      `Expected metadata search for "${metadataQuery}" to return a published record`,
+    ).toBeVisible();
+
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+      firstHit.click(),
+    ]);
+
+    await assertPublicRecordDetails(page);
+    await expect(page.locator('main')).toContainText(metadataQuery);
   });
 
   test('US-1.6a: Copyright & draft safety — unpublished drafts and internal editorial pages are isolated', async ({
@@ -64,6 +87,16 @@ test.describe('Persona 1: Dr. Priya Subramanian (Academic Tech Policy Researcher
     await page.goto('/search/node', { waitUntil: 'domcontentloaded' });
     await assertNoHorizontalOverflow(page);
     await runWcagAudit(page, testInfo, 'Researcher — Search Page at 200% Zoom');
+
+    // Also verify a published record page reflows cleanly at 200% zoom (640px).
+    await runMainSearch(page, query);
+    const firstHit = page.locator('ol.search-results li a, .search-results a').first();
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+      firstHit.click(),
+    ]);
+    await assertPublicRecordDetails(page);
+    await assertNoHorizontalOverflow(page);
   });
 
   test.fixme(

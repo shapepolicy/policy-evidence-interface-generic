@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   assertNoHorizontalOverflow,
+  assertPublicRecordDetails,
   runMainSearch,
   runWcagAudit,
 } from '../helpers/site';
@@ -10,14 +11,15 @@ import {
  *
  * Tests US-4.1 through US-4.5:
  * - Fast, reliable primary-source lookup under newsroom filing deadlines.
- * - Clear primary-source attribution & readable record layout without console/5xx errors.
+ * - Clear primary-source attribution (Publisher, Date, Primary Source link,
+ *   Licence/Rights, Suggested Citation) with "By admin" removed.
  * - Proposed bulk CSV timeline export for investigative fact-checking.
  * - Strict draft & internal editorial-note confidentiality (unpublished material never leaks).
  */
 test.describe('Persona 4: Samira Al-Mansoor (Investigative Tech & Policy Journalist)', () => {
   const storyQuery = process.env.PEI_JOURNALIST_QUERY || 'Data';
 
-  test('US-4.1 & US-4.2: Rapid deadline fact-check finds published primary record cleanly', async ({
+  test('US-4.1 & US-4.2: Rapid deadline fact-check verifies primary-source details & provenance', async ({
     page,
   }, testInfo) => {
     const errors: string[] = [];
@@ -54,10 +56,9 @@ test.describe('Persona 4: Samira Al-Mansoor (Investigative Tech & Policy Journal
     const headingText = (await h1.innerText()).trim();
     expect(headingText.length).toBeGreaterThan(5);
 
-    const recordText = (await page.locator('main').innerText()).trim();
-    expect(recordText.length).toBeGreaterThan(40);
-    expect(recordText).not.toContain('Emergency Manual Override');
-    expect(recordText).not.toContain('field_ingest_notes');
+    // Fail loudly if provenance, publisher, date, source link, or rights go missing
+    // or if "By admin" returns on the record page.
+    await assertPublicRecordDetails(page, { requirePrimarySourceLink: true });
 
     await assertNoHorizontalOverflow(page);
     await runWcagAudit(page, testInfo, 'Journalist — Primary Source Record');

@@ -11,9 +11,10 @@ import {
  * Built directly from Amogh's hands-on dev-site testing notes (30 Dec 2026):
  * - Live tests verify /evidence/add (PDF retention banner, validation, draft creation),
  *   /evidence/bulk (OAI-PMH, DSpace 7 REST, CSV mode switching + duplicate skipping),
+ *   plain-English HTTP 403 / WAF blocked-PDF guidance & draft-enrichment link,
  *   and WCAG 2.2 AA baseline.
- * - Planned specs (test.fixme) encode Amogh's real UX findings: auto-filling DC fields
- *   from uploaded docs, plain-English WAF 403 fallback, and dc.rights preset selector.
+ * - Planned specs (test.fixme) encode auto-filling DC fields from uploaded docs
+ *   and the dc.rights preset selector.
  */
 test.describe('Internal Persona 1: Maya Brooks (Editor\'s Assistant)', () => {
   test.skip(
@@ -76,6 +77,7 @@ test.describe('Internal Persona 1: Maya Brooks (Editor\'s Assistant)', () => {
   }, testInfo) => {
     await loginAsInternalUser(page);
     await page.goto('/evidence/bulk', { waitUntil: 'domcontentloaded' });
+    await runWcagAudit(page, testInfo, 'Editor\'s Assistant — /evidence/bulk');
 
     await expect(page.getByLabel(/OAI-PMH endpoint URL/i)).toBeVisible();
     await page.getByLabel(/DSpace 7 REST API Collection/i).check();
@@ -84,7 +86,6 @@ test.describe('Internal Persona 1: Maya Brooks (Editor\'s Assistant)', () => {
     await page.getByLabel(/CSV Bulk Upload/i).check();
     const csvBox = page.getByLabel(/Or paste CSV rows directly/i);
     await expect(csvBox).toBeVisible();
-    await runWcagAudit(page, testInfo, 'Editor\'s Assistant — /evidence/bulk');
 
     const batchId = Date.now();
     const csv = [
@@ -111,21 +112,60 @@ test.describe('Internal Persona 1: Maya Brooks (Editor\'s Assistant)', () => {
     await expect(page.getByText(/0 created, 0 updated, 2 duplicates skipped/i)).toBeVisible();
   });
 
+  test('IUS-1.3: Blocked PDF / HTTP 403 URL shows plain-English guidance (no raw HTML) and enrich-draft link', async ({
+    page,
+  }) => {
+    await loginAsInternalUser(page);
+    await page.goto('/evidence/add', { waitUntil: 'domcontentloaded' });
+
+    // Submit a URL that deterministically returns HTTP 403 HTML to anonymous Guzzle requests
+    // (the site's own protected admin route with a unique query param to avoid collisions).
+    const blockedUrl = new URL(`/admin/content/evidence-review?waf_test=${Date.now()}`, page.url()).toString();
+    const title = `Playwright Blocked PDF Test (${Date.now()})`;
+    await page.getByLabel(/Source URL, Handle, or PDF link/i).fill(blockedUrl);
+    await page.getByLabel(/^Title$/i).fill(title);
+    await page.getByLabel(/Initial editorial state/i).selectOption('draft');
+
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+      page.getByRole('button', { name: /Ingest into Draft/i }).click(),
+    ]);
+
+    await expect(page).toHaveURL(/\/admin\/content\/evidence-review\/\d+/);
+    const reviewUrl = page.url();
+    const mainText = await page.locator('main').innerText();
+
+    // Plain-English guidance must tell Maya what happened and what to do next — zero raw HTML!
+    expect(mainText).toMatch(/Could not download this document automatically/i);
+    expect(mainText).toMatch(/download the PDF/i);
+    expect(mainText).toMatch(/without creating a duplicate/i);
+    expect(mainText).not.toMatch(/<html|<head|<title/i);
+
+    // One-click enrich link must pre-fill Source URL on /evidence/add.
+    const enrichLink = page.getByRole('link', { name: /upload the downloaded pdf to enrich this draft/i });
+    await expect(enrichLink).toBeVisible();
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+      enrichLink.click(),
+    ]);
+    await expect(page.getByLabel(/Source URL, Handle, or PDF link/i)).toHaveValue(blockedUrl);
+    await expect(page.getByText(/update the existing unpublished draft without creating a duplicate/i)).toBeVisible();
+
+    // Clean up synthetic draft.
+    await page.goto(reviewUrl, { waitUntil: 'domcontentloaded' });
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+      page.getByRole('button', { name: /^Archive$/i }).click(),
+    ]);
+    await expect(page.getByText(/moved to "archived"/i)).toBeVisible();
+  });
+
   test.fixme(
     'IUS-1.2 (Proposed): Uploading a PDF automatically extracts and pre-fills Dublin Core fields',
     async ({ page }) => {
       await loginAsInternalUser(page);
       await page.goto('/evidence/add', { waitUntil: 'domcontentloaded' });
       await expect(page.getByRole('button', { name: /auto-fill fields from document/i })).toBeVisible();
-    },
-  );
-
-  test.fixme(
-    'IUS-1.3 (Proposed): WAF-blocked government URLs (HTTP 403) show plain-English fallback instead of raw HTML',
-    async ({ page }) => {
-      await loginAsInternalUser(page);
-      await page.goto('/evidence/add', { waitUntil: 'domcontentloaded' });
-      await expect(page.getByText(/download the pdf in your browser and upload it/i)).toBeVisible();
     },
   );
 

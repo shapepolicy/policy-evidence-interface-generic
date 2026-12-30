@@ -88,6 +88,70 @@ export async function assertNoHorizontalOverflow(page: Page): Promise<void> {
 }
 
 /**
+ * Verifies a published public record page shows reader-essential Dublin Core
+ * details in persona-driven order and suppresses the misleading "By admin" line.
+ */
+export async function assertPublicRecordDetails(
+  page: Page,
+  options?: { requirePrimarySourceLink?: boolean },
+): Promise<void> {
+  const main = page.locator('main');
+  await expect(page.locator('h1').first()).toBeVisible();
+
+  const mainText = (await main.innerText()).trim();
+
+  // Must NEVER show Drupal's misleading import-user byline ("By admin").
+  expect(
+    mainText,
+    'Public record page must not display "By admin" as the document author',
+  ).not.toMatch(/\bBy\s+admin\b/i);
+  await expect(
+    page.locator('.node__submitted, .node__meta'),
+    'Drupal submitted-by author metadata block must be hidden on publications',
+  ).toHaveCount(0);
+
+  // Essential reader metadata sections must be visible (fail loudly if missing!).
+  const record = main.locator('.pei-record');
+  await expect(record, 'Structured publication record details container must be rendered').toBeVisible();
+
+  for (const label of ['Publication Date', 'Licence / Rights', 'Suggested Citation']) {
+    await expect(
+      record.getByText(label, { exact: false }).first(),
+      `Expected public record page to display "${label}"`,
+    ).toBeVisible();
+  }
+
+  // Publisher or Author/Creator must be shown for provenance & authority.
+  expect(
+    mainText,
+    'Expected public record page to display Publisher or Author / Creator',
+  ).toMatch(/\b(Publisher|Author\s*\/\s*Creator)\b/i);
+
+  // Verify persona-driven order: Authority/Rights strip before Summary (if present) before Suggested Citation.
+  const lowerMain = mainText.toLowerCase();
+  const idxRights = lowerMain.indexOf('licence / rights');
+  const idxCitation = lowerMain.indexOf('suggested citation');
+  expect(idxRights, 'Licence / Rights should appear in the record').toBeGreaterThan(-1);
+  expect(idxCitation, 'Suggested Citation should appear in the record').toBeGreaterThan(idxRights);
+
+  const idxSummary = lowerMain.indexOf('summary');
+  if (idxSummary !== -1) {
+    expect(idxRights, 'Authority & Rights strip must appear before Summary').toBeLessThan(idxSummary);
+    expect(idxSummary, 'Summary must appear before Suggested Citation').toBeLessThan(idxCitation);
+  }
+
+  if (options?.requirePrimarySourceLink) {
+    await expect(record.getByText('Primary Source', { exact: false }).first()).toBeVisible();
+    await expect(record.locator('a[href^="http"]').first()).toBeVisible();
+  }
+
+  // Internal editorial/ingest fields must never leak to public visitors.
+  expect(mainText).not.toContain('Emergency Manual Override');
+  expect(mainText).not.toContain('field_ingest_notes');
+  expect(mainText).not.toContain('Extracted Source Text (Internal Only)');
+}
+
+/**
  * Runs a keyword search on Drupal's /search/node page using the main searchbox.
  */
 export async function runMainSearch(page: Page, query: string): Promise<void> {

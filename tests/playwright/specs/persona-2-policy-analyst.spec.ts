@@ -1,16 +1,22 @@
 import { expect, test } from '@playwright/test';
-import { assertNoHorizontalOverflow, runWcagAudit } from '../helpers/site';
+import {
+  assertNoHorizontalOverflow,
+  assertPublicRecordDetails,
+  runWcagAudit,
+} from '../helpers/site';
 
 /**
  * Persona 2: Liam Gallagher — EL1 Senior Policy Officer (Australian Public Service)
  *
- * Live tests (US-2.1, US-2.5) verify rapid keyboard search, clean metadata views,
- * and governed MCP OAuth / 401 boundaries.
+ * Live tests (US-2.1, US-2.5) verify rapid keyboard search, publisher/metadata
+ * discovery, complete copyright-safe public record details, and governed MCP
+ * OAuth / 401 boundaries.
  * Proposed-feature acceptance tests (US-2.2, US-2.3, US-2.4) capture PDF
  * translation, compliance-standard filtering, and bulk briefing-pack export.
  */
 test.describe('Persona 2: Liam Gallagher (APS Senior Policy Analyst)', () => {
   const briefingTopic = process.env.PEI_ANALYST_QUERY || 'Cyber';
+  const publisherQuery = process.env.PEI_ANALYST_PUBLISHER_QUERY || 'Monetary Authority of Singapore';
 
   test('US-2.1: Keyboard-only Tab traversal & rapid Enter-key briefing search', async ({
     page,
@@ -57,22 +63,27 @@ test.describe('Persona 2: Liam Gallagher (APS Senior Policy Analyst)', () => {
     await runWcagAudit(page, testInfo, 'APS Policy Analyst — Search Results');
   });
 
-  test('US-2.5a: Open a matching brief and verify clean copyright-safe metadata view', async ({
+  test('US-2.5a: Search by publisher and verify authoritative, copyright-safe record details', async ({
     page,
   }) => {
-    await page.goto(`/search/node?keys=${encodeURIComponent(briefingTopic)}`, {
+    await page.goto(`/search/node?keys=${encodeURIComponent(publisherQuery)}`, {
       waitUntil: 'domcontentloaded',
     });
 
     const firstLink = page.locator('ol.search-results li a, .search-results a').first();
-    if (await firstLink.isVisible().catch(() => false)) {
-      await Promise.all([
-        page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
-        firstLink.click(),
-      ]);
-      await expect(page.locator('h1').first()).toBeVisible();
-      await assertNoHorizontalOverflow(page);
-    }
+    await expect(
+      firstLink,
+      `Expected publisher search "${publisherQuery}" to return a published record`,
+    ).toBeVisible();
+
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+      firstLink.click(),
+    ]);
+
+    await assertPublicRecordDetails(page, { requirePrimarySourceLink: true });
+    await expect(page.locator('main')).toContainText(publisherQuery);
+    await assertNoHorizontalOverflow(page);
   });
 
   test('US-2.5b: MCP OAuth discovery advertises scopes while unauthenticated /mcp returns 401', async ({
