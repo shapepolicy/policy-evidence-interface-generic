@@ -94,6 +94,7 @@ class OaiPmhHarvesterService {
         $envelope = [
           'source_id' => $rec['source_id'],
           'source_url' => $rec['source_url'],
+          'fetch_remote' => $fetchTextOrPdf,
           'pdf_url' => $fetchTextOrPdf ? ($rec['pdf_url'] ?? '') : '',
           'text_url' => $fetchTextOrPdf ? ($rec['text_url'] ?? '') : '',
           'checksum' => $rec['checksum'] ?? '',

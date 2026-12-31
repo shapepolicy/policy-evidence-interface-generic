@@ -167,6 +167,7 @@ class DspaceRestHarvesterService {
     return [
       'source_id' => $sourceId,
       'source_url' => $sourceUrl,
+      'fetch_remote' => $fetchBitstreams,
       'pdf_url' => $pdfUrl,
       'text_url' => $textUrl,
       'checksum' => $checksum,

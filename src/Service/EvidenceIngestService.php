@@ -26,6 +26,11 @@ use Drupal\node\NodeInterface;
  */
 class EvidenceIngestService {
 
+  /**
+   * Ensures schema setup runs once per PHP request/CLI process during bulk runs.
+   */
+  protected bool $schemaEnsured = FALSE;
+
   public function __construct(
     protected readonly EntityTypeManagerInterface $entityTypeManager,
     protected readonly ConfigFactoryInterface $configFactory,
@@ -110,7 +115,10 @@ class EvidenceIngestService {
    * @return array<string, mixed>
    */
   public function ingest(array $envelope, AccountInterface $account): array {
-    $this->schemaInstaller->ensureSchema();
+    if (!$this->schemaEnsured) {
+      $this->schemaInstaller->ensureSchema();
+      $this->schemaEnsured = TRUE;
+    }
 
     $retention = isset($envelope['pdf_retention']) && in_array($envelope['pdf_retention'], ['extract_and_delete', 'store_hidden', 'store_and_attach'], TRUE)
       ? (string) $envelope['pdf_retention']
@@ -289,6 +297,14 @@ class EvidenceIngestService {
       $title = $sourceUrl !== '' ? 'Untitled Submission (' . parse_url($sourceUrl, PHP_URL_HOST) . ')' : 'Untitled Policy Evidence Draft';
       $warnings[] = 'No title detected; placeholder assigned for cataloguing.';
     }
+    if (mb_strlen($title, 'UTF-8') > 255) {
+      $fullTitle = $title;
+      $title = $this->truncateString($title, 255);
+      $warnings[] = 'Title exceeded Drupal\'s 255-character limit and was shortened; full title preserved in notes.';
+      if (empty($mergedMeta['dc.description'])) {
+        $mergedMeta['dc.description'] = 'Full title: ' . $fullTitle;
+      }
+    }
     $mergedMeta['dc.title'] = $title;
 
     if (empty($mergedMeta['dc.rights'])) {
@@ -340,7 +356,7 @@ class EvidenceIngestService {
       $node->set('moderation_state', $targetState);
     }
     if ($node->hasField('field_ingest_source_id') && $sourceId !== '') {
-      $node->set('field_ingest_source_id', $sourceId);
+      $node->set('field_ingest_source_id', $this->truncateString($sourceId, 255));
     }
     if ($node->hasField('field_ingest_checksum') && $checksum !== '') {
       $node->set('field_ingest_checksum', $checksum);
@@ -546,6 +562,7 @@ class EvidenceIngestService {
         $termStorage = $this->entityTypeManager->getStorage('taxonomy_term');
         $termIds = [];
         foreach ($strings as $label) {
+          $label = $this->truncateString($label, 255);
           $props = ['name' => $label];
           if (count($targetBundles) === 1) {
             $props['vid'] = $targetBundles[0];
@@ -572,10 +589,29 @@ class EvidenceIngestService {
         $node->set($fieldName, array_map(static fn (string $s): array => ['uri' => $s], $strings));
       }
       else {
+        if ($fieldType === 'string') {
+          $maxLen = (int) ($definition->getFieldStorageDefinition()->getSetting('max_length') ?: 255);
+          $strings = array_map(fn (string $s): string => $this->truncateString($s, $maxLen), $strings);
+        }
         $cardinality = $definition->getFieldStorageDefinition()->getCardinality();
         $node->set($fieldName, $cardinality === 1 ? $strings[0] : $strings);
       }
     }
+  }
+
+  /**
+   * Truncates a UTF-8 string cleanly to fit a VARCHAR column limit.
+   */
+  protected function truncateString(string $value, int $maxLength = 255): string {
+    if ($maxLength <= 3 || mb_strlen($value, 'UTF-8') <= $maxLength) {
+      return $value;
+    }
+    $cut = mb_substr($value, 0, $maxLength - 1, 'UTF-8');
+    $lastSpace = mb_strrpos($cut, ' ', 0, 'UTF-8');
+    if ($lastSpace !== FALSE && $lastSpace > (int) ($maxLength * 0.65)) {
+      $cut = mb_substr($cut, 0, $lastSpace, 'UTF-8');
+    }
+    return rtrim($cut, " \t\n\r\0\x0B,;:-") . '…';
   }
 
 }
