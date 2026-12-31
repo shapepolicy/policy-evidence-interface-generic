@@ -6,6 +6,7 @@ namespace Drupal\policy_evidence_interface\Controller;
 
 use Drupal\Component\Utility\Html;
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Render\Markup;
 use Drupal\Core\Url;
 use Drupal\policy_evidence_interface\Service\EvidenceExportService;
 use Drupal\policy_evidence_interface\Service\EvidenceSearchService;
@@ -275,7 +276,7 @@ final class EvidenceCatalogueController extends ControllerBase {
 
     return [
       '#type' => 'markup',
-      '#markup' => $html,
+      '#markup' => Markup::create($html),
       '#attached' => [
         'library' => ['policy_evidence_interface/publication_record'],
       ],

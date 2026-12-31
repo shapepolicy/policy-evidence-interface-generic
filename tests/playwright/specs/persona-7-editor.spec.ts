@@ -8,13 +8,9 @@ import {
 /**
  * Internal Persona 3: Tessa Kowalski — Managing Editor & Platform Steward
  *
- * Built from Amogh's hands-on dev-site testing notes (30 Dec 2026):
- * - Live tests verify the unified Settings control panel (autonomy modes, PDF
- *   retention policy, explicit dc.rights toggle, Emergency Manual Override kill-switch
- *   & warning banner) and WCAG 2.2 AA baseline.
- * - Planned specs (test.fixme) encode Amogh's real editor findings: plain-English
- *   inline guide on Settings, per-row missing-field badges + sortable queue columns,
- *   and dedicated Bulk Data settings controls.
+ * Verifies the unified Settings control panel, Emergency Manual Override
+ * kill-switch, and per-row missing-field pills + sortable columns in the
+ * editorial review queue.
  */
 test.describe('Internal Persona 3: Tessa Kowalski (Managing Editor)', () => {
   test.skip(
@@ -72,6 +68,26 @@ test.describe('Internal Persona 3: Tessa Kowalski (Managing Editor)', () => {
     }
   });
 
+  test('IUS-3.3: Review queue shows exact missing-field pills per row, missing-field filter & sortable columns', async ({
+    page,
+  }) => {
+    await loginAsInternalUser(page);
+    await page.goto('/admin/content/evidence-review?state=all', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByRole('columnheader', { name: /Missing fields/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Sort by QA Score/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Missing summary/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Missing rights/i })).toBeVisible();
+
+    // Click Sort by QA Score and verify URL updates cleanly without errors.
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+      page.getByRole('link', { name: /Sort by QA Score/i }).click(),
+    ]);
+    await expect(page).toHaveURL(/sort=qa_score/);
+    await expect(page.locator('table tbody tr').first()).toBeVisible();
+  });
+
   test.fixme(
     'IUS-3.2 (Proposed): Settings page includes a plain-English inline guide explaining technical terms',
     async ({ page }) => {
@@ -80,16 +96,6 @@ test.describe('Internal Persona 3: Tessa Kowalski (Managing Editor)', () => {
         waitUntil: 'domcontentloaded',
       });
       await expect(page.getByRole('group', { name: /plain-english guide|how these settings work/i })).toBeVisible();
-    },
-  );
-
-  test.fixme(
-    'IUS-3.3 (Proposed): Review queue shows exact missing-field pills per row and sortable columns for bulk batches',
-    async ({ page }) => {
-      await loginAsInternalUser(page);
-      await page.goto('/admin/content/evidence-review', { waitUntil: 'domcontentloaded' });
-      await expect(page.getByRole('columnheader', { name: /Missing fields/i })).toBeVisible();
-      await expect(page.getByRole('link', { name: /Sort by QA Score/i })).toBeVisible();
     },
   );
 

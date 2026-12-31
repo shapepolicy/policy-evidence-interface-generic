@@ -129,11 +129,29 @@ test.describe('Persona 1: Dr. Priya Subramanian (Academic Tech Policy Researcher
     },
   );
 
-  test.fixme(
-    'US-1.5 (Proposed): Researcher can bulk-export a filtered set of records as BibTeX, RIS, or CSV into Zotero/NVivo',
-    async ({ page }) => {
-      await runMainSearch(page, query);
-      await expect(page.getByRole('button', { name: /export results|bulk export/i })).toBeVisible();
-    },
-  );
+  test('US-1.5: Researcher can bulk-export filtered records as CSV, BibTeX, or RIS into Zotero/NVivo', async ({
+    page,
+    request,
+  }, testInfo) => {
+    await page.goto('/evidence?subject=Cybersecurity', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('link', { name: /Export CSV/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Export BibTeX/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Export RIS/i })).toBeVisible();
+    await runWcagAudit(page, testInfo, 'Researcher — Filtered /evidence Catalogue');
+
+    const bibHref = await page.getByRole('link', { name: /Export BibTeX/i }).getAttribute('href');
+    expect(bibHref).toBeTruthy();
+    const bibResp = await request.get(bibHref!);
+    expect(bibResp.status()).toBe(200);
+    const bibText = await bibResp.text();
+    expect(bibText).toContain('@techreport{');
+    expect(bibText).not.toContain('[Draft]');
+
+    const risHref = await page.getByRole('link', { name: /Export RIS/i }).getAttribute('href');
+    const risResp = await request.get(risHref!);
+    expect(risResp.status()).toBe(200);
+    const risText = await risResp.text();
+    expect(risText).toContain('TY  - RPRT');
+    expect(risText).toContain('ER  - ');
+  });
 });

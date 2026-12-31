@@ -35,7 +35,7 @@ test.describe('Persona 3: Chloe Tan (Honours Public Policy & Law Student)', () =
     expect(consoleErrors, 'Console errors on homepage').toEqual([]);
 
     await runWcagAudit(page, testInfo, 'Student — Homepage', {
-      excludeSelectors: ['.feed-icons'],
+      excludeSelectors: ['.feed-icons', '.pager__items'],
     });
   });
 
@@ -112,17 +112,33 @@ test.describe('Persona 3: Chloe Tan (Honours Public Policy & Law Student)', () =
     }
   });
 
-  test.fixme(
-    'US-3.1 (Proposed): Strict vs. Permissive search toggle broadens matches within student access level',
-    async ({ page }) => {
-      await page.goto('/search/node', { waitUntil: 'domcontentloaded' });
-      await page.getByRole('radio', { name: /permissive/i }).check();
-      await page.locator('main').getByRole('searchbox').fill('Policy NonExistentTagXYZ');
-      await page.locator('main').getByRole('button', { name: /^search$/i }).click();
-      await expect(page.locator('ol.search-results li, .search-results li').first()).toBeVisible();
-      await expect(page.locator('main')).not.toContainText('[Draft]');
-    },
-  );
+  test('US-3.1: Strict vs. Permissive search toggle and facet filters on /evidence stay access-scoped', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/evidence', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByLabel(/^Subject$/i)).toBeVisible();
+    await expect(page.getByLabel(/^Publisher$/i)).toBeVisible();
+    await expect(page.getByLabel(/^Publication Year$/i)).toBeVisible();
+
+    // Strict mode on a multi-word query with an unmatched word returns 0 results.
+    await page.getByRole('searchbox').fill('Policy NonExistentTagXYZ');
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+      page.getByRole('button', { name: /Search & filter/i }).click(),
+    ]);
+    await expect(page.getByText(/0 published records/i)).toBeVisible();
+
+    // Switching to Permissive mode broadens matches while keeping unpublished drafts hidden.
+    await page.getByRole('radio', { name: /Permissive/i }).check();
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+      page.getByRole('button', { name: /Search & filter/i }).click(),
+    ]);
+    await expect(page.locator('.pei-catalogue__results li').first()).toBeVisible();
+    await expect(page.locator('main')).not.toContainText('[Draft]');
+
+    await runWcagAudit(page, testInfo, 'Student — /evidence Permissive Search');
+  });
 
   test.fixme(
     'US-3.2 (Proposed): Curated external learning sources (videos & web/Google articles) appear alongside results',

@@ -127,13 +127,20 @@ test.describe('Persona 2: Liam Gallagher (APS Senior Policy Analyst)', () => {
     },
   );
 
-  test.fixme(
-    'US-2.4 (Proposed): APS analyst can bulk-export filtered records as a CSV or Word-ready Senate Estimates citation matrix',
-    async ({ page }) => {
-      await page.goto(`/search/node?keys=${encodeURIComponent(briefingTopic)}`, {
-        waitUntil: 'domcontentloaded',
-      });
-      await expect(page.getByRole('button', { name: /export csv|export briefing table/i })).toBeVisible();
-    },
-  );
+  test('US-2.4: APS analyst can filter /evidence and bulk-export a UTF-8 CSV briefing table', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/evidence?subject=Cybersecurity', { waitUntil: 'domcontentloaded' });
+    const csvLink = page.getByRole('link', { name: /Export CSV/i });
+    await expect(csvLink).toBeVisible();
+    const href = await csvLink.getAttribute('href');
+    expect(href).toBeTruthy();
+    const resp = await request.get(href!);
+    expect(resp.status()).toBe(200);
+    const body = await resp.text();
+    expect(body).toContain('NID,Title,Creators,Publisher');
+    expect(body).toContain('Licence / Rights');
+    expect(body).not.toContain('[Draft]');
+  });
 });

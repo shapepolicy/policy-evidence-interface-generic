@@ -86,11 +86,19 @@ test.describe('Persona 4: Samira Al-Mansoor (Investigative Tech & Policy Journal
     expect(text).not.toContain('[Draft] Unpublished Internal Tech Policy Note');
   });
 
-  test.fixme(
-    'US-4.3 (Proposed): Journalist can bulk-export a filtered set of primary records as CSV for a chronological fact-check timeline',
-    async ({ page }) => {
-      await runMainSearch(page, storyQuery);
-      await expect(page.getByRole('button', { name: /export csv|bulk export/i })).toBeVisible();
-    },
-  );
+  test('US-4.3: Journalist can bulk-export filtered primary records as CSV for a fact-check timeline', async ({
+    page,
+    request,
+  }) => {
+    await page.goto(`/evidence?q=${encodeURIComponent(storyQuery)}`, { waitUntil: 'domcontentloaded' });
+    const csvLink = page.getByRole('link', { name: /Export CSV/i });
+    await expect(csvLink).toBeVisible();
+    const href = await csvLink.getAttribute('href');
+    const resp = await request.get(href!);
+    expect(resp.status()).toBe(200);
+    const csv = await resp.text();
+    expect(csv).toContain('Primary Source URL');
+    expect(csv).toContain('Suggested Citation');
+    expect(csv).not.toContain('[Draft]');
+  });
 });
