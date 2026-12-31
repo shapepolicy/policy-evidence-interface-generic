@@ -39,6 +39,7 @@ class EvidenceIngestService {
     protected readonly DublinCoreMetadataWriter $dublinCoreWriter,
     protected readonly IngestSourceFetcher $sourceFetcher,
     protected readonly PublicationSchemaInstaller $schemaInstaller,
+    protected readonly ?DocumentMetadataExtractor $metadataExtractor = NULL,
   ) {}
 
   /**
@@ -271,12 +272,38 @@ class EvidenceIngestService {
       }
     }
 
-    // 4. Merge explicit envelope metadata over extracted metadata.
+    // 4. Merge explicit envelope metadata over extracted metadata, then auto-fill
+    // any remaining blank Dublin Core fields from front-matter text (without
+    // overwriting explicit human inputs or structured repository metadata).
     $providedMeta = is_array($envelope['metadata'] ?? NULL) ? $envelope['metadata'] : [];
     $mergedMeta = $fetchedMeta;
     foreach ($providedMeta as $k => $v) {
       if ($v !== NULL && $v !== '' && $v !== []) {
         $mergedMeta[$k] = $v;
+      }
+    }
+    $explicitTitle = trim((string) ($envelope['title'] ?? ''));
+    if ($explicitTitle !== '' && empty($mergedMeta['dc.title']) && empty($mergedMeta['title'])) {
+      $mergedMeta['dc.title'] = $explicitTitle;
+    }
+
+    $autoFilledKeys = [];
+    if ($extractedText !== '' && ($envelope['auto_fill'] ?? TRUE)) {
+      $extractor = $this->metadataExtractor ?? new DocumentMetadataExtractor($this->entityTypeManager);
+      $extracted = $extractor->extract($extractedText, $fetchedMeta, $sourceUrl ?: $pdfUrl);
+      foreach ($extracted['suggested'] as $dcKey => $val) {
+        if ($val === NULL || $val === '' || $val === []) {
+          continue;
+        }
+        $alreadySet = !empty($mergedMeta[$dcKey])
+          || ($dcKey === 'dc.title' && !empty($mergedMeta['title']));
+        if (!$alreadySet) {
+          $mergedMeta[$dcKey] = $val;
+          $autoFilledKeys[] = $dcKey;
+        }
+      }
+      if ($autoFilledKeys !== []) {
+        $warnings[] = 'Auto-filled from document (please check & edit if needed): ' . implode(', ', $autoFilledKeys) . '.';
       }
     }
     if ($sourceUrl !== '' && empty($mergedMeta['dc.source'])) {
@@ -415,6 +442,7 @@ class EvidenceIngestService {
       'extracted_text_preview' => mb_substr($extractedText, 0, 4000, 'UTF-8'),
       'extracted_text_length' => mb_strlen($extractedText, 'UTF-8'),
       'dublin_core' => $dc,
+      'auto_filled_fields' => $autoFilledKeys,
       'warnings' => $warnings,
     ];
   }

@@ -95,6 +95,11 @@ services:
       - '@http_client'
       - '@file_system'
 
+  policy_evidence_interface.metadata_extractor:
+    class: Drupal\policy_evidence_interface\Service\DocumentMetadataExtractor
+    arguments:
+      - '@entity_type.manager'
+
   policy_evidence_interface.ingest:
     class: Drupal\policy_evidence_interface\Service\EvidenceIngestService
     arguments:
@@ -105,6 +110,7 @@ services:
       - '@policy_evidence_interface.dublin_core_writer'
       - '@policy_evidence_interface.source_fetcher'
       - '@policy_evidence_interface.schema_installer'
+      - '@policy_evidence_interface.metadata_extractor'
 
   policy_evidence_interface.oai_harvester:
     class: Drupal\policy_evidence_interface\Service\OaiPmhHarvesterService

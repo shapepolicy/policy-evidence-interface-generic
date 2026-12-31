@@ -388,8 +388,8 @@ class IngestSourceFetcher {
    * Detects explicit Creative Commons or Crown Copyright statements without guessing.
    */
   public function detectExplicitRights(string $text): ?string {
-    if (preg_match('/\bCC[\s-]?BY(?:-(?:NC|ND|SA))*\s*[0-9.]*/i', $text, $m)) {
-      return strtoupper(preg_replace('/\s+/', '-', trim($m[0])) ?? trim($m[0]));
+    if (preg_match('/\bCC[\s-]?BY(?:-(?:NC|ND|SA))*(?:[\s-]+[0-9]+(?:\.[0-9]+)*)?/i', $text, $m)) {
+      return rtrim(strtoupper(preg_replace('/\s+/', '-', trim($m[0])) ?? trim($m[0])), '.');
     }
     if (preg_match('/Creative Commons Attribution[^.\n]{0,80}/i', $text, $m)) {
       return trim($m[0]);

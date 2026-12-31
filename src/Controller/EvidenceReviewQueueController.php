@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\policy_evidence_interface\Controller;
 
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Link;
 use Drupal\Core\Url;
@@ -13,7 +14,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Editorial review queue listing policy evidence drafts & QA scorecards.
+ * Editorial review queue listing policy evidence drafts, QA scorecards, and missing-field pills.
  */
 final class EvidenceReviewQueueController extends ControllerBase {
 
@@ -42,6 +43,21 @@ final class EvidenceReviewQueueController extends ControllerBase {
       $state = 'pending';
     }
 
+    $missingFilter = strtolower(trim((string) $request->query->get('missing', 'all')));
+    $allowedMissing = ['all', 'summary', 'rights', 'publisher', 'date', 'subjects', 'title', 'source'];
+    if (!in_array($missingFilter, $allowedMissing, TRUE)) {
+      $missingFilter = 'all';
+    }
+
+    $sort = strtolower(trim((string) $request->query->get('sort', 'changed')));
+    $allowedSorts = ['changed', 'qa_score', 'missing', 'title', 'publisher', 'date', 'state'];
+    if (!in_array($sort, $allowedSorts, TRUE)) {
+      $sort = 'changed';
+    }
+    $dir = strtolower(trim((string) $request->query->get('dir', $sort === 'qa_score' ? 'asc' : 'desc'))) === 'asc'
+      ? 'asc'
+      : 'desc';
+
     $config = $this->config('policy_evidence_interface.settings');
     $killSwitch = (bool) $config->get('workflow.manual_override');
     $retention = $this->ingestService->getPdfRetentionPolicy();
@@ -59,6 +75,7 @@ final class EvidenceReviewQueueController extends ControllerBase {
       '#attributes' => ['style' => 'margin-bottom: 1rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;'],
       'add' => Link::fromTextAndUrl($this->t('+ Add evidence source'), Url::fromRoute('policy_evidence_interface.add_evidence'), ['attributes' => ['class' => ['button', 'button--primary']]])->toRenderable(),
       'bulk' => Link::fromTextAndUrl($this->t('Bulk ingest'), Url::fromRoute('policy_evidence_interface.bulk_ingest'), ['attributes' => ['class' => ['button']]])->toRenderable(),
+      'catalogue' => Link::fromTextAndUrl($this->t('Public catalogue'), Url::fromRoute('policy_evidence_interface.catalogue'), ['attributes' => ['class' => ['button']]])->toRenderable(),
       'settings' => Link::fromTextAndUrl($this->t('Workflow &amp; MCP settings'), Url::fromRoute('policy_evidence_interface.policy_evidence_interface_settings'), ['attributes' => ['class' => ['button']]])->toRenderable(),
       'meta' => [
         '#markup' => '<span style="margin-left:auto; font-size: 0.9em;">' . $this->t('PDF retention: <strong>@policy</strong> | Step 3 mode: <strong>@mode</strong>', [
@@ -68,6 +85,7 @@ final class EvidenceReviewQueueController extends ControllerBase {
       ],
     ];
 
+    // State filter row.
     $filterLabels = [
       'pending' => $this->t('Pending review (Draft + Needs review)'),
       'needs_review' => $this->t('Needs review'),
@@ -78,15 +96,39 @@ final class EvidenceReviewQueueController extends ControllerBase {
     ];
     $filterLinks = [];
     foreach ($filterLabels as $key => $label) {
-      $url = Url::fromRoute('policy_evidence_interface.review_queue', [], ['query' => ['state' => $key]]);
+      $url = Url::fromRoute('policy_evidence_interface.review_queue', [], [
+        'query' => $this->queueQuery($key, $missingFilter, $sort, $dir),
+      ]);
       $attrs = $key === $state ? ['style' => 'font-weight: bold; text-decoration: underline;'] : [];
       $filterLinks[] = Link::fromTextAndUrl($label, $url, ['attributes' => $attrs])->toString();
     }
     $build['filters'] = [
-      '#markup' => '<p><strong>' . $this->t('Filter:') . '</strong> ' . implode(' | ', $filterLinks) . '</p>',
+      '#markup' => '<p><strong>' . $this->t('State:') . '</strong> ' . implode(' | ', $filterLinks) . '</p>',
     ];
 
-    $items = $this->reviewService->listQueue($state, 100);
+    // Missing-field filter row for rapid bulk triage (Tessa & Owen).
+    $missingLabels = [
+      'all' => $this->t('Any'),
+      'summary' => $this->t('Missing summary'),
+      'rights' => $this->t('Missing rights'),
+      'publisher' => $this->t('Missing publisher'),
+      'date' => $this->t('Missing date'),
+      'subjects' => $this->t('Missing subjects'),
+      'source' => $this->t('Missing source'),
+    ];
+    $missingLinks = [];
+    foreach ($missingLabels as $mKey => $mLabel) {
+      $url = Url::fromRoute('policy_evidence_interface.review_queue', [], [
+        'query' => $this->queueQuery($state, $mKey, $sort, $dir),
+      ]);
+      $attrs = $mKey === $missingFilter ? ['style' => 'font-weight: bold; text-decoration: underline;'] : [];
+      $missingLinks[] = Link::fromTextAndUrl($mLabel, $url, ['attributes' => $attrs])->toString();
+    }
+    $build['missing_filters'] = [
+      '#markup' => '<p><strong>' . $this->t('Missing field:') . '</strong> ' . implode(' | ', $missingLinks) . '</p>',
+    ];
+
+    $items = $this->reviewService->listQueue($state, 100, $missingFilter, $sort, $dir);
     $rows = [];
     foreach ($items as $item) {
       $nid = (int) $item['nid'];
@@ -95,6 +137,18 @@ final class EvidenceReviewQueueController extends ControllerBase {
       $rightsDisplay = $rightsVal !== ''
         ? $rightsVal
         : $this->t('Missing (metadata-only)');
+
+      $missingList = (array) ($item['missing_fields'] ?? []);
+      if ($missingList === []) {
+        $missingHtml = '<span class="pei-record__badge pei-record__badge--verified">Complete</span>';
+      }
+      else {
+        $pills = [];
+        foreach ($missingList as $fieldName) {
+          $pills[] = '<span class="pei-record__badge pei-record__badge--metadata-only">' . Html::escape((string) $fieldName) . '</span>';
+        }
+        $missingHtml = '<div style="display:flex; flex-wrap:wrap; gap:0.25rem;">' . implode('', $pills) . '</div>';
+      }
 
       $reviewLink = Link::fromTextAndUrl($this->t('Review'), Url::fromRoute('policy_evidence_interface.review_draft', ['node' => $nid]))->toString();
       $editLink = Link::fromTextAndUrl($this->t('Edit'), Url::fromRoute('entity.node.edit_form', ['node' => $nid]))->toString();
@@ -106,31 +160,66 @@ final class EvidenceReviewQueueController extends ControllerBase {
         (string) ($item['dc.publisher'] ?: '—'),
         (string) ($item['dc.date'] ?: '—'),
         sprintf('%d/%d%s', $score['passed'], $score['total'], $score['ready_for_publish'] ? ' (Ready)' : ' (Needs info)'),
+        ['data' => ['#markup' => $missingHtml]],
         $rightsDisplay,
         substr((string) $item['changed'], 0, 16),
         ['data' => ['#markup' => $reviewLink . ' | ' . $editLink]],
       ];
     }
 
+    $sortHeader = function (string $label, string $colKey) use ($state, $missingFilter, $sort, $dir): array {
+      $nextDir = ($sort === $colKey && $dir === 'asc') ? 'desc' : 'asc';
+      $arrow = $sort === $colKey ? ($dir === 'asc' ? ' ↑' : ' ↓') : '';
+      $url = Url::fromRoute('policy_evidence_interface.review_queue', [], [
+        'query' => $this->queueQuery($state, $missingFilter, $colKey, $nextDir),
+        'attributes' => ['aria-label' => 'Sort by ' . $label],
+      ]);
+      return [
+        'data' => Link::fromTextAndUrl($label . $arrow, $url)->toRenderable(),
+      ];
+    };
+
     $build['table'] = [
       '#type' => 'table',
       '#header' => [
         $this->t('NID'),
-        $this->t('Title'),
-        $this->t('State'),
-        $this->t('Publisher'),
-        $this->t('Date'),
-        $this->t('QA Score'),
+        $sortHeader('Title', 'title'),
+        $sortHeader('State', 'state'),
+        $sortHeader('Publisher', 'publisher'),
+        $sortHeader('Date', 'date'),
+        $sortHeader('QA Score', 'qa_score'),
+        $sortHeader('Missing fields', 'missing'),
         $this->t('dc.rights'),
-        $this->t('Updated'),
+        $sortHeader('Updated', 'changed'),
         $this->t('Actions'),
       ],
       '#rows' => $rows,
-      '#empty' => $this->t('No publication records match the "@state" filter yet. Use "Add evidence source" or "Bulk ingest" to bring records in.', ['@state' => $state]),
+      '#empty' => $this->t('No publication records match the current filters.'),
     ];
 
+    $build['#attached']['library'][] = 'policy_evidence_interface/publication_record';
     $build['#cache']['max-age'] = 0;
     return $build;
+  }
+
+  /**
+   * Builds clean query parameters preserving queue state, missing filter, and sort.
+   *
+   * @return array<string, string>
+   */
+  protected function queueQuery(string $state, string $missing, string $sort, string $dir): array {
+    $q = ['state' => $state];
+    if ($missing !== 'all') {
+      $q['missing'] = $missing;
+    }
+    if ($sort !== 'changed') {
+      $q['sort'] = $sort;
+      $q['dir'] = $dir;
+    }
+    elseif ($dir !== 'desc') {
+      $q['dir'] = $dir;
+    }
+    return $q;
   }
 
 }
