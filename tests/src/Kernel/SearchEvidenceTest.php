@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Tests plain EvidenceSearchService and SearchEvidenceTool adapter.
+ * Tests plain EvidenceSearchService (keyword, facets, strict/permissive) and SearchEvidenceTool.
  *
  * @group policy_evidence_interface
  */
@@ -119,6 +119,84 @@ final class SearchEvidenceTest extends PolicyEvidenceKernelTestBase {
     $byHidden = $this->runTool('policy_evidence_interface:search_evidence', ['query' => 'confidentialrevieweronlytoken999']);
     $this->assertTrue($byHidden->isSuccess());
     $this->assertSame(0, $byHidden->getContextValues()['total']);
+  }
+
+  /**
+   * Tests faceted filters (subject, publisher, year, rights_status), strict vs permissive, and facet counts.
+   */
+  public function testFacetedFiltersStrictPermissiveAndAvailableFacets(): void {
+    /** @var \Drupal\policy_evidence_interface\Service\EvidenceSearchService $search */
+    $search = $this->container->get('policy_evidence_interface.evidence_search');
+
+    $cyber = Term::create(['vid' => 'subjects', 'name' => 'Cybersecurity']);
+    $cyber->save();
+    $ai = Term::create(['vid' => 'subjects', 'name' => 'AI Governance']);
+    $ai->save();
+
+    $n1 = $this->createPublicationNode([
+      'type' => 'publication',
+      'title' => 'Australian Critical Infrastructure Rules',
+      'field_dc_publisher' => 'Australian Parliament House',
+      'field_dc_date' => '2022',
+      'field_dc_rights' => 'CC-BY-4.0',
+      'field_subjects' => [['target_id' => $cyber->id()]],
+    ]);
+    $n2 = $this->createPublicationNode([
+      'type' => 'publication',
+      'title' => 'Singapore AI Risk Guidelines',
+      'field_dc_publisher' => 'Monetary Authority of Singapore',
+      'field_dc_date' => '2024',
+      'field_dc_rights' => '',
+      'field_subjects' => [['target_id' => $ai->id()]],
+    ]);
+    // Unpublished draft must NEVER appear in filters or facet counts.
+    $this->createPublicationNode([
+      'type' => 'publication',
+      'title' => 'Draft Unpublished AI Strategy',
+      'field_dc_publisher' => 'Secret Draft Agency',
+      'field_dc_date' => '2026',
+      'field_subjects' => [['target_id' => $ai->id()]],
+      'status' => 0,
+    ]);
+
+    // Filter by subject + year.
+    $bySubjYear = $search->search('', 'publication', 10, NULL, [
+      'subject' => 'Cybersecurity',
+      'year' => '2022',
+    ]);
+    $this->assertSame(1, $bySubjYear['total_matched']);
+    $this->assertSame((int) $n1->id(), $bySubjYear['results'][0]['nid']);
+
+    // Filter by publisher via MCP tool adapter too.
+    $byPubTool = $this->runTool('policy_evidence_interface:search_evidence', [
+      'publisher' => 'Monetary Authority of Singapore',
+      'rights_status' => 'metadata_only',
+    ]);
+    $this->assertTrue($byPubTool->isSuccess());
+    $this->assertSame(1, $byPubTool->getContextValues()['total']);
+    $this->assertSame((int) $n2->id(), $byPubTool->getContextValues()['results'][0]['nid']);
+
+    // Filter by explicit verified rights.
+    $verifiedOnly = $search->search('', 'publication', 10, NULL, ['rights_status' => 'verified']);
+    $this->assertSame(1, $verifiedOnly['total_matched']);
+    $this->assertSame((int) $n1->id(), $verifiedOnly['results'][0]['nid']);
+
+    // Strict vs Permissive mode for multi-word query with one unmatched word.
+    $strict = $search->search('Infrastructure NonExistentTokenXYZ', 'publication', 10, NULL, ['match_mode' => 'strict']);
+    $this->assertSame(0, $strict['total_matched']);
+
+    $permissive = $search->search('Infrastructure NonExistentTokenXYZ', 'publication', 10, NULL, ['match_mode' => 'permissive']);
+    $this->assertSame(1, $permissive['total_matched']);
+    $this->assertSame((int) $n1->id(), $permissive['results'][0]['nid']);
+
+    // Live available facet counts exclude unpublished drafts.
+    $facets = $search->getAvailableFacets('publication');
+    $this->assertSame(2, $facets['total_records']);
+    $this->assertSame(1, $facets['subjects']['Cybersecurity']);
+    $this->assertSame(1, $facets['subjects']['AI Governance']);
+    $this->assertArrayNotHasKey('Secret Draft Agency', $facets['publishers']);
+    $this->assertSame(1, $facets['rights_status']['verified']);
+    $this->assertSame(1, $facets['rights_status']['metadata_only']);
   }
 
 }

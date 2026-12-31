@@ -1,3 +1,10 @@
+policy_evidence_interface.catalogue:
+  title: 'Browse Evidence'
+  description: 'Search and filter published policy evidence records.'
+  menu_name: main
+  route_name: policy_evidence_interface.catalogue
+  weight: 5
+
 policy_evidence_interface.policy_evidence_interface_settings:
   title: 'Policy evidence interface settings'
   description: 'Configure MCP rate limits, workflow automation modes, PDF retention policy, and Dublin Core metadata mappings.'

@@ -1,3 +1,11 @@
+policy_evidence_interface.catalogue:
+  path: '/evidence'
+  defaults:
+    _title: 'Browse Policy Evidence'
+    _controller: '\Drupal\policy_evidence_interface\Controller\EvidenceCatalogueController::browse'
+  requirements:
+    _permission: 'access content'
+
 policy_evidence_interface.policy_evidence_interface_settings:
   path: '/admin/config/system/policy-evidence-interface-settings'
   defaults:

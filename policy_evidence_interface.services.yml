@@ -58,6 +58,7 @@ services:
       - '@policy_evidence_interface.dublin_core_normalizer'
       - '@entity_field.manager'
       - '@config.factory'
+      - '@cache.default'
 
   policy_evidence_interface.activity_logger:
     class: Drupal\policy_evidence_interface\Service\McpActivityLogger
