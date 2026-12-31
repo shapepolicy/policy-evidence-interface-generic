@@ -6,6 +6,13 @@ policy_evidence_interface.catalogue:
   requirements:
     _permission: 'access content'
 
+policy_evidence_interface.catalogue_export:
+  path: '/evidence/export'
+  defaults:
+    _controller: '\Drupal\policy_evidence_interface\Controller\EvidenceCatalogueController::export'
+  requirements:
+    _permission: 'access content'
+
 policy_evidence_interface.policy_evidence_interface_settings:
   path: '/admin/config/system/policy-evidence-interface-settings'
   defaults:

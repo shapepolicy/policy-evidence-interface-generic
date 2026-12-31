@@ -337,8 +337,12 @@ class PublicationRecordPresenter {
    */
   protected function formatLanguage(string $code): string {
     $norm = strtolower(trim($code));
+    $base = explode('-', $norm)[0];
     if (isset(self::LANGUAGE_LABELS[$norm])) {
       return self::LANGUAGE_LABELS[$norm] . ' (' . $norm . ')';
+    }
+    if (isset(self::LANGUAGE_LABELS[$base])) {
+      return self::LANGUAGE_LABELS[$base] . ' (' . $norm . ')';
     }
     return $code;
   }

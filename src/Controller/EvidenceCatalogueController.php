@@ -7,13 +7,15 @@ namespace Drupal\policy_evidence_interface\Controller;
 use Drupal\Component\Utility\Html;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Url;
+use Drupal\policy_evidence_interface\Service\EvidenceExportService;
 use Drupal\policy_evidence_interface\Service\EvidenceSearchService;
 use Drupal\policy_evidence_interface\Service\PublicationSchemaInstaller;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Public Policy Evidence Catalogue with faceted filters and strict/permissive search.
+ * Public Policy Evidence Catalogue with faceted filters, strict/permissive search, and bulk export.
  */
 final class EvidenceCatalogueController extends ControllerBase {
 
@@ -21,6 +23,11 @@ final class EvidenceCatalogueController extends ControllerBase {
    * Records displayed per page on /evidence.
    */
   private const PAGE_SIZE = 20;
+
+  /**
+   * Maximum records exported in a single bulk download.
+   */
+  private const MAX_EXPORT_RECORDS = 500;
 
   /**
    * Human-readable labels for common ISO 639-1 language codes.
@@ -47,6 +54,7 @@ final class EvidenceCatalogueController extends ControllerBase {
 
   public function __construct(
     protected readonly EvidenceSearchService $evidenceSearch,
+    protected readonly EvidenceExportService $exportService,
   ) {}
 
   /**
@@ -55,6 +63,7 @@ final class EvidenceCatalogueController extends ControllerBase {
   public static function create(ContainerInterface $container): static {
     return new static(
       $container->get('policy_evidence_interface.evidence_search'),
+      $container->get('policy_evidence_interface.export'),
     );
   }
 
@@ -62,58 +71,41 @@ final class EvidenceCatalogueController extends ControllerBase {
    * Renders the filterable public evidence catalogue at /evidence.
    */
   public function browse(Request $request): array {
-    $query = trim((string) $request->query->get('q', ''));
-    $subject = trim((string) $request->query->get('subject', ''));
-    $publisher = trim((string) $request->query->get('publisher', ''));
-    $year = trim((string) $request->query->get('year', ''));
-    $language = strtolower(trim((string) $request->query->get('language', '')));
-    $jurisdiction = trim((string) $request->query->get('jurisdiction', ''));
-    $rightsStatus = strtolower(trim((string) $request->query->get('rights', 'all')));
-    if (!in_array($rightsStatus, ['all', 'verified', 'metadata_only'], TRUE)) {
-      $rightsStatus = 'all';
-    }
-    $matchMode = strtolower(trim((string) $request->query->get('mode', 'strict'))) === 'permissive'
-      ? 'permissive'
-      : 'strict';
+    $params = $this->extractFilterParams($request);
     $page = max(1, (int) $request->query->get('page', 1));
     $offset = ($page - 1) * self::PAGE_SIZE;
 
-    $filters = [
-      'subject' => $subject,
-      'publisher' => $publisher,
-      'year' => $year,
-      'language' => $language,
-      'jurisdiction' => $jurisdiction,
-      'rights_status' => $rightsStatus,
-      'match_mode' => $matchMode,
-    ];
-
     $facets = $this->evidenceSearch->getAvailableFacets(PublicationSchemaInstaller::BUNDLE, $this->currentUser());
     $search = $this->evidenceSearch->search(
-      $query,
+      $params['q'],
       PublicationSchemaInstaller::BUNDLE,
       self::PAGE_SIZE,
       $this->currentUser(),
-      $filters,
+      $params['filters'],
       $offset,
     );
 
     $totalMatched = $search['total_matched'];
     $results = $search['results'];
     $totalPages = max(1, (int) ceil($totalMatched / self::PAGE_SIZE));
-    $hasActiveFilters = $query !== '' || $subject !== '' || $publisher !== '' || $year !== '' || $language !== '' || $jurisdiction !== '' || $rightsStatus !== 'all' || $matchMode === 'permissive';
+    $hasActiveFilters = $params['q'] !== ''
+      || $params['subject'] !== ''
+      || $params['publisher'] !== ''
+      || $params['year'] !== ''
+      || $params['language'] !== ''
+      || $params['jurisdiction'] !== ''
+      || $params['rights'] !== 'all'
+      || $params['mode'] === 'permissive';
 
     $baseUrl = Url::fromRoute('policy_evidence_interface.catalogue')->toString();
 
-    // Build GET filter form cleanly with native semantic HTML (single searchbox,
-    // explicit <label> bindings, WCAG 2.2 AA contrast & 390px/640px responsive grid).
     $html = '<div class="pei-catalogue">';
     $html .= '<form method="get" action="' . Html::escape($baseUrl) . '" class="pei-catalogue__form" role="search" aria-label="Filter policy evidence">';
 
     $html .= '<div class="pei-catalogue__search-row">';
     $html .= '<div class="pei-catalogue__search-field">';
     $html .= '<label for="pei-q" class="pei-catalogue__label">Search titles, summaries, subjects, or publishers</label>';
-    $html .= '<input type="search" id="pei-q" name="q" value="' . Html::escape($query) . '" class="pei-catalogue__input" placeholder="e.g. Cybersecurity, Online Harms, Monetary Authority..." />';
+    $html .= '<input type="search" id="pei-q" name="q" value="' . Html::escape($params['q']) . '" class="pei-catalogue__input" placeholder="e.g. Cybersecurity, Online Harms, Monetary Authority..." />';
     $html .= '</div>';
     $html .= '<div class="pei-catalogue__search-actions">';
     $html .= '<button type="submit" class="button button--primary pei-catalogue__submit">Search &amp; filter</button>';
@@ -123,43 +115,39 @@ final class EvidenceCatalogueController extends ControllerBase {
     $html .= '</div>';
     $html .= '</div>';
 
-    // Match mode radios (Strict vs Permissive — directly serves Chloe US-3.1).
-    $strictChecked = $matchMode === 'strict' ? ' checked' : '';
-    $permChecked = $matchMode === 'permissive' ? ' checked' : '';
+    $strictChecked = $params['mode'] === 'strict' ? ' checked' : '';
+    $permChecked = $params['mode'] === 'permissive' ? ' checked' : '';
     $html .= '<fieldset class="pei-catalogue__mode">';
     $html .= '<legend class="pei-catalogue__legend">Keyword match mode</legend>';
     $html .= '<label class="pei-catalogue__radio"><input type="radio" name="mode" value="strict"' . $strictChecked . ' /> <strong>Strict</strong> (match all words)</label>';
     $html .= '<label class="pei-catalogue__radio"><input type="radio" name="mode" value="permissive"' . $permChecked . ' /> <strong>Permissive</strong> (match any word)</label>';
     $html .= '</fieldset>';
 
-    // Facet filter dropdowns: highest-impact three first (Subject, Publisher, Year),
-    // followed by Language, Jurisdiction (when present), and Licence status.
     $html .= '<div class="pei-catalogue__filters">';
-    $html .= $this->renderSelect('pei-subject', 'subject', 'Subject', $facets['subjects'], $subject, 'All subjects');
-    $html .= $this->renderSelect('pei-publisher', 'publisher', 'Publisher', $facets['publishers'], $publisher, 'All publishers');
-    $html .= $this->renderSelect('pei-year', 'year', 'Publication Year', $facets['years'], $year, 'All years');
+    $html .= $this->renderSelect('pei-subject', 'subject', 'Subject', $facets['subjects'], $params['subject'], 'All subjects');
+    $html .= $this->renderSelect('pei-publisher', 'publisher', 'Publisher', $facets['publishers'], $params['publisher'], 'All publishers');
+    $html .= $this->renderSelect('pei-year', 'year', 'Publication Year', $facets['years'], $params['year'], 'All years');
 
     $langOptions = [];
     foreach ($facets['languages'] as $code => $count) {
-      $label = self::LANGUAGE_LABELS[$code] ?? strtoupper($code);
-      $langOptions[$code] = sprintf('%s (%s) (%d)', $label, $code, $count);
+      $langOptions[$code] = sprintf('%s (%d)', $this->formatLanguageLabel((string) $code), $count);
     }
-    $html .= $this->renderPreformattedSelect('pei-language', 'language', 'Language', $langOptions, $language, 'All languages');
+    $html .= $this->renderPreformattedSelect('pei-language', 'language', 'Language', $langOptions, $params['language'], 'All languages');
 
     if ($facets['jurisdictions'] !== []) {
-      $html .= $this->renderSelect('pei-jurisdiction', 'jurisdiction', 'Jurisdiction', $facets['jurisdictions'], $jurisdiction, 'All jurisdictions');
+      $html .= $this->renderSelect('pei-jurisdiction', 'jurisdiction', 'Jurisdiction', $facets['jurisdictions'], $params['jurisdiction'], 'All jurisdictions');
     }
 
     $rightsOptions = [
       'verified' => sprintf('Explicit licence recorded (%d)', $facets['rights_status']['verified']),
       'metadata_only' => sprintf('Metadata only — licence unverified (%d)', $facets['rights_status']['metadata_only']),
     ];
-    $html .= $this->renderPreformattedSelect('pei-rights', 'rights', 'Licence / Rights', $rightsOptions, $rightsStatus === 'all' ? '' : $rightsStatus, 'All licence statuses');
+    $html .= $this->renderPreformattedSelect('pei-rights', 'rights', 'Licence / Rights', $rightsOptions, $params['rights'] === 'all' ? '' : $params['rights'], 'All licence statuses');
     $html .= '</div>';
 
     $html .= '</form>';
 
-    // Results summary bar.
+    // Results summary bar + bulk export links (CSV, BibTeX, RIS).
     $html .= '<div class="pei-catalogue__summary-bar">';
     if ($totalMatched === 0) {
       $html .= '<p class="pei-catalogue__count"><strong>0 published records</strong> match your current search and filters.</p>';
@@ -168,17 +156,38 @@ final class EvidenceCatalogueController extends ControllerBase {
       $start = $offset + 1;
       $end = min($offset + count($results), $totalMatched);
       $html .= '<p class="pei-catalogue__count">Showing <strong>' . $start . '–' . $end . '</strong> of <strong>' . $totalMatched . '</strong> published record' . ($totalMatched === 1 ? '' : 's') . '.</p>';
+
+      $exportQueryBase = $this->buildQueryParams(
+        $params['q'],
+        $params['subject'],
+        $params['publisher'],
+        $params['year'],
+        $params['language'],
+        $params['jurisdiction'],
+        $params['rights'],
+        $params['mode'],
+        1,
+      );
+      $csvUrl = Url::fromRoute('policy_evidence_interface.catalogue_export', [], ['query' => $exportQueryBase + ['format' => 'csv']])->toString();
+      $bibUrl = Url::fromRoute('policy_evidence_interface.catalogue_export', [], ['query' => $exportQueryBase + ['format' => 'bibtex']])->toString();
+      $risUrl = Url::fromRoute('policy_evidence_interface.catalogue_export', [], ['query' => $exportQueryBase + ['format' => 'ris']])->toString();
+
+      $html .= '<div class="pei-catalogue__export-bar" role="group" aria-label="Bulk export filtered results">';
+      $html .= '<span class="pei-catalogue__export-label">Export results:</span>';
+      $html .= '<a class="button" href="' . Html::escape($csvUrl) . '">Export CSV</a>';
+      $html .= '<a class="button" href="' . Html::escape($bibUrl) . '">Export BibTeX</a>';
+      $html .= '<a class="button" href="' . Html::escape($risUrl) . '">Export RIS</a>';
+      $html .= '</div>';
     }
     $html .= '</div>';
 
-    // Results list or helpful empty-state guidance.
     if ($results === []) {
       $html .= '<div class="pei-catalogue__empty">';
       $html .= '<p>No published policy evidence records matched your query.</p>';
       $tips = [];
-      if ($matchMode === 'strict' && str_contains($query, ' ')) {
+      if ($params['mode'] === 'strict' && str_contains($params['q'], ' ')) {
         $permUrl = Url::fromRoute('policy_evidence_interface.catalogue', [], [
-          'query' => $this->buildQueryParams($query, $subject, $publisher, $year, $language, $jurisdiction, $rightsStatus, 'permissive', 1),
+          'query' => $this->buildQueryParams($params['q'], $params['subject'], $params['publisher'], $params['year'], $params['language'], $params['jurisdiction'], $params['rights'], 'permissive', 1),
         ])->toString();
         $tips[] = 'Try <a href="' . Html::escape($permUrl) . '">Permissive search (match any word)</a> to broaden multi-word queries.';
       }
@@ -212,8 +221,7 @@ final class EvidenceCatalogueController extends ControllerBase {
           $metaParts[] = '<span><strong>Date:</strong> ' . Html::escape($itemDate) . '</span>';
         }
         if ($itemLang !== '') {
-          $langName = self::LANGUAGE_LABELS[$itemLang] ?? strtoupper($itemLang);
-          $metaParts[] = '<span><strong>Language:</strong> ' . Html::escape($langName . ' (' . $itemLang . ')') . '</span>';
+          $metaParts[] = '<span><strong>Language:</strong> ' . Html::escape($this->formatLanguageLabel($itemLang)) . '</span>';
         }
         $rightsBadge = $itemRights !== ''
           ? '<span class="pei-record__badge pei-record__badge--verified">' . Html::escape($itemRights) . '</span>'
@@ -233,7 +241,7 @@ final class EvidenceCatalogueController extends ControllerBase {
           $html .= '<ul class="pei-record__tags">';
           foreach (array_slice($itemSubjects, 0, 6) as $subjLabel) {
             $subjUrl = Url::fromRoute('policy_evidence_interface.catalogue', [], [
-              'query' => $this->buildQueryParams($query, $subjLabel, $publisher, $year, $language, $jurisdiction, $rightsStatus, $matchMode, 1),
+              'query' => $this->buildQueryParams($params['q'], $subjLabel, $params['publisher'], $params['year'], $params['language'], $params['jurisdiction'], $params['rights'], $params['mode'], 1),
             ])->toString();
             $html .= '<li><a class="pei-record__tag pei-record__tag--link" href="' . Html::escape($subjUrl) . '">' . Html::escape($subjLabel) . '</a></li>';
           }
@@ -245,19 +253,18 @@ final class EvidenceCatalogueController extends ControllerBase {
       $html .= '</ol>';
     }
 
-    // Pagination.
     if ($totalPages > 1) {
       $html .= '<nav class="pei-catalogue__pager" aria-label="Pagination">';
       if ($page > 1) {
         $prevUrl = Url::fromRoute('policy_evidence_interface.catalogue', [], [
-          'query' => $this->buildQueryParams($query, $subject, $publisher, $year, $language, $jurisdiction, $rightsStatus, $matchMode, $page - 1),
+          'query' => $this->buildQueryParams($params['q'], $params['subject'], $params['publisher'], $params['year'], $params['language'], $params['jurisdiction'], $params['rights'], $params['mode'], $page - 1),
         ])->toString();
         $html .= '<a class="button" href="' . Html::escape($prevUrl) . '">← Previous</a>';
       }
       $html .= '<span class="pei-catalogue__page-info">Page ' . $page . ' of ' . $totalPages . '</span>';
       if ($page < $totalPages) {
         $nextUrl = Url::fromRoute('policy_evidence_interface.catalogue', [], [
-          'query' => $this->buildQueryParams($query, $subject, $publisher, $year, $language, $jurisdiction, $rightsStatus, $matchMode, $page + 1),
+          'query' => $this->buildQueryParams($params['q'], $params['subject'], $params['publisher'], $params['year'], $params['language'], $params['jurisdiction'], $params['rights'], $params['mode'], $page + 1),
         ])->toString();
         $html .= '<a class="button" href="' . Html::escape($nextUrl) . '">Next →</a>';
       }
@@ -277,6 +284,83 @@ final class EvidenceCatalogueController extends ControllerBase {
         'tags' => ['node_list', 'config:policy_evidence_interface.settings'],
       ],
     ];
+  }
+
+  /**
+   * Streams a bulk CSV, BibTeX, or RIS download for the active catalogue filters.
+   */
+  public function export(Request $request): Response {
+    $params = $this->extractFilterParams($request);
+    $format = (string) $request->query->get('format', 'csv');
+
+    $search = $this->evidenceSearch->search(
+      $params['q'],
+      PublicationSchemaInstaller::BUNDLE,
+      self::MAX_EXPORT_RECORDS,
+      $this->currentUser(),
+      $params['filters'],
+      0,
+    );
+
+    $exported = $this->exportService->export($search['results'], $format);
+
+    return new Response($exported['content'], 200, [
+      'Content-Type' => $exported['content_type'],
+      'Content-Disposition' => 'attachment; filename="' . $exported['filename'] . '"',
+      'Cache-Control' => 'no-store, private',
+      'X-Content-Type-Options' => 'nosniff',
+    ]);
+  }
+
+  /**
+   * Extracts normalized filter and search query parameters from the request.
+   *
+   * @return array<string, mixed>
+   */
+  protected function extractFilterParams(Request $request): array {
+    $q = trim((string) $request->query->get('q', ''));
+    $subject = trim((string) $request->query->get('subject', ''));
+    $publisher = trim((string) $request->query->get('publisher', ''));
+    $year = trim((string) $request->query->get('year', ''));
+    $language = strtolower(trim((string) $request->query->get('language', '')));
+    $jurisdiction = trim((string) $request->query->get('jurisdiction', ''));
+    $rights = strtolower(trim((string) $request->query->get('rights', 'all')));
+    if (!in_array($rights, ['all', 'verified', 'metadata_only'], TRUE)) {
+      $rights = 'all';
+    }
+    $mode = strtolower(trim((string) $request->query->get('mode', 'strict'))) === 'permissive'
+      ? 'permissive'
+      : 'strict';
+
+    return [
+      'q' => $q,
+      'subject' => $subject,
+      'publisher' => $publisher,
+      'year' => $year,
+      'language' => $language,
+      'jurisdiction' => $jurisdiction,
+      'rights' => $rights,
+      'mode' => $mode,
+      'filters' => [
+        'subject' => $subject,
+        'publisher' => $publisher,
+        'year' => $year,
+        'language' => $language,
+        'jurisdiction' => $jurisdiction,
+        'rights_status' => $rights,
+        'match_mode' => $mode,
+      ],
+    ];
+  }
+
+  /**
+   * Formats an ISO 639-1 / BCP-47 language code (e.g. en, ar-sa) cleanly.
+   */
+  protected function formatLanguageLabel(string $code): string {
+    $norm = strtolower(trim($code));
+    $base = explode('-', $norm)[0];
+    $label = self::LANGUAGE_LABELS[$norm] ?? self::LANGUAGE_LABELS[$base] ?? strtoupper($norm);
+    return sprintf('%s (%s)', $label, $norm);
   }
 
   /**

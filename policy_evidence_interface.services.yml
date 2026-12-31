@@ -60,6 +60,9 @@ services:
       - '@config.factory'
       - '@cache.default'
 
+  policy_evidence_interface.export:
+    class: Drupal\policy_evidence_interface\Service\EvidenceExportService
+
   policy_evidence_interface.activity_logger:
     class: Drupal\policy_evidence_interface\Service\McpActivityLogger
     arguments:
